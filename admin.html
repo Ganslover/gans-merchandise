@@ -275,6 +275,9 @@
       color: #ff8a80;
     }
 
+    [hidden] { display: none !important; }
+    .product-category { margin: 20px 0; }
+    .product-category h3 { padding: 12px; background: #eee; color: #222; border-radius: 6px; }
     .product {
       padding: 15px 0;
       border-top: 1px solid #444;
@@ -489,6 +492,7 @@
             oninput="searchProducts()"
           >
 
+          <select id="productCategoryFilter" onchange="searchProducts()" aria-label="Filter by category"><option value="">All categories</option></select>
           <div id="products"></div>
         </div>
       </section>
@@ -961,7 +965,26 @@
 
       container.innerHTML = "";
 
-      (data || []).forEach(product => {
+      const filter = document.getElementById("productCategoryFilter");
+      const previous = filter.value;
+      filter.replaceChildren(new Option("All categories", ""));
+      const groups = new Map();
+      for (const product of data || []) {
+        const category = String(product.category || "").trim() || "Uncategorized";
+        if (!groups.has(category)) groups.set(category, []);
+        groups.get(category).push(product);
+      }
+      const compare = (a,b) => a.localeCompare(b, undefined, {sensitivity:"base", numeric:true});
+      for (const category of [...groups.keys()].sort(compare)) {
+        filter.add(new Option(category, category));
+        const section = document.createElement("section");
+        section.className = "product-category";
+        section.dataset.category = category;
+        const heading = document.createElement("h3");
+        heading.textContent = category + " (" + groups.get(category).length + ")";
+        section.appendChild(heading);
+        container.appendChild(section);
+        groups.get(category).sort((a,b) => compare(String(a.name || ""), String(b.name || ""))).forEach(product => {
         const item =
           document.createElement("div");
 
@@ -1031,8 +1054,11 @@
             deleteProduct(product.id);
           });
 
-        container.appendChild(item);
-      });
+        section.appendChild(item);
+        });
+      }
+      if (groups.has(previous)) filter.value = previous;
+      searchProducts();
 
       if (!data || !data.length) {
         container.innerHTML =
@@ -1048,17 +1074,17 @@
           .trim()
           .toLowerCase();
 
-      document
-        .querySelectorAll("#products .product")
-        .forEach(product => {
-          const matches =
-            product.innerText
-              .toLowerCase()
-              .includes(search);
-
-          product.style.display =
-            matches ? "block" : "none";
+      const category = document.getElementById("productCategoryFilter").value;
+      document.querySelectorAll("#products .product-category").forEach(section => {
+        let visible = 0;
+        section.querySelectorAll(".product").forEach(product => {
+          const matches = (!category || section.dataset.category === category) &&
+            product.textContent.toLowerCase().includes(search);
+          product.hidden = !matches;
+          if (matches) visible++;
         });
+        section.hidden = visible === 0;
+      });
     }
 
     async function saveProduct() {
