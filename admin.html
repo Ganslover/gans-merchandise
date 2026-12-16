@@ -277,7 +277,10 @@
 
     [hidden] { display: none !important; }
     .product-category { margin: 20px 0; }
-    .product-category h3 { padding: 12px; background: #eee; color: #222; border-radius: 6px; }
+    .product-category summary { padding: 15px; background: #252525; color: #fff; border: 1px solid #555; border-radius: 8px; cursor: pointer; font-weight: 700; }
+    .product-category summary:hover, .product-category summary:focus-visible { border-color: #e6b940; }
+    .product-category[open] summary { color: #f1c232; margin-bottom: 12px; }
+    .product-category .product { padding-left: 12px; padding-right: 12px; }
     .product {
       padding: 15px 0;
       border-top: 1px solid #444;
@@ -488,11 +491,12 @@
           <input
             type="text"
             id="productSearch"
-            placeholder="Search products..."
+            placeholder="Search products (opens matching categories)..."
             oninput="searchProducts()"
           >
 
           <select id="productCategoryFilter" onchange="searchProducts()" aria-label="Filter by category"><option value="">All categories</option></select>
+          <p>Click a category to open or close its products.</p>
           <div id="products"></div>
         </div>
       </section>
@@ -946,6 +950,7 @@
       const container =
         document.getElementById("products");
 
+      const openCategories = new Set([...container.querySelectorAll("details[open]")].map(section => section.dataset.category));
       container.innerHTML =
         '<div class="empty">Loading products...</div>';
 
@@ -977,10 +982,11 @@
       const compare = (a,b) => a.localeCompare(b, undefined, {sensitivity:"base", numeric:true});
       for (const category of [...groups.keys()].sort(compare)) {
         filter.add(new Option(category, category));
-        const section = document.createElement("section");
+        const section = document.createElement("details");
         section.className = "product-category";
         section.dataset.category = category;
-        const heading = document.createElement("h3");
+        section.open = openCategories.has(category);
+        const heading = document.createElement("summary");
         heading.textContent = category + " (" + groups.get(category).length + ")";
         section.appendChild(heading);
         container.appendChild(section);
@@ -993,6 +999,7 @@
         const image = product.image_url
           ? `
             <img
+              loading="lazy"
               src="${escapeHtml(product.image_url)}"
               alt="${escapeHtml(product.name || "Product")}"
             >
@@ -1084,6 +1091,7 @@
           if (matches) visible++;
         });
         section.hidden = visible === 0;
+        if (visible && (search || category)) section.open = true;
       });
     }
 
