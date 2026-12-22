@@ -394,9 +394,10 @@
           >
             Products
           </button>
-        </div>
+        <button id="customersTab" class="dashboard-tab" onclick="showAdminSection('customers')">Manage Customers</button><button id="createTab" class="dashboard-tab" onclick="showAdminSection('create')">Create Order</button></div>
       </section>
-
+      <section id="customersSection" class="dashboard-section"><div class="card"><h2>Create Customer</h2><form id="customerForm"><label>Business name *</label><input name="company_name" required><label>Contact name</label><input name="customer_name"><label>Phone *</label><input name="phone" type="tel" required><label>Email (optional, not a login)</label><input name="order_email" type="email"><h2>U.S. delivery address</h2><label>Country</label><input value="United States" disabled><label>Street address *</label><input name="address_line1" required><label>Suite, unit, floor</label><input name="address_line2"><label>City *</label><input name="city" required><label>State *</label><select name="state" id="usStates" required></select><label>ZIP code *</label><input name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required><button class="primary">Save Customer</button></form><p id="customerMessage" role="status"></p></div><div class="card"><h2>Customers</h2><input id="customerSearch" placeholder="Search business or phone" oninput="renderCustomers()"><div id="customerList"></div></div></section>
+      <section id="createSection" class="dashboard-section"><div class="card"><h2>Create Order</h2><label>Customer</label><select id="orderCustomer" onchange="showDelivery()"></select><p id="delivery"></p><label>Search products</label><input id="orderProductSearch" oninput="renderOrderProducts()"><select id="orderProduct"></select><label>Boxes</label><input id="orderQty" type="number" min="1" step="1" value="1"><button class="primary" onclick="addOrderItem()">Add Product</button><div id="cart"></div><h3 id="cartTotal">Total: $0.00</h3><button class="primary" id="submitOrder" onclick="placeOrder()">Place Order</button><p id="orderMessage" role="status"></p></div></section>
       <section
         id="ordersSection"
         class="dashboard-section active"
@@ -583,6 +584,7 @@
 
     async function logout() {
       await supabaseClient.auth.signOut();
+      customers=[]; orderProducts=[]; cart=[]; renderCustomers(); renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset();
 
       document.getElementById("adminArea").style.display =
         "none";
@@ -594,7 +596,10 @@
       document.getElementById("products").innerHTML = "";
     }
 
-    function showAdmin() {
+    async function showAdmin() {
+      const {data,error}=await supabaseClient.rpc('gans_admin_allowed');
+      if(error||data!==true){await supabaseClient.auth.signOut();document.getElementById('loginMessage').textContent='Admin access not configured or denied. Run the SQL setup first.';return;}
+
       document.getElementById("loginArea").style.display =
         "none";
 
@@ -607,25 +612,13 @@
     }
 
     function showAdminSection(section) {
-      const showingOrders = section === "orders";
-
-      document
-        .getElementById("ordersSection")
-        .classList.toggle("active", showingOrders);
-
-      document
-        .getElementById("productsSection")
-        .classList.toggle("active", !showingOrders);
-
-      document
-        .getElementById("ordersTab")
-        .classList.toggle("active", showingOrders);
-
-      document
-        .getElementById("productsTab")
-        .classList.toggle("active", !showingOrders);
+      for(const name of ['orders','products','customers','create']) {
+        document.getElementById(name+'Section').classList.toggle('active',name===section);
+        document.getElementById(name+'Tab').classList.toggle('active',name===section);
+      }
+      if(section==='customers'||section==='create') loadCustomers();
+      if(section==='create') loadOrderProducts();
     }
-
     async function fetchAllOrders() {
       const allOrders = [];
 
@@ -1272,6 +1265,21 @@
         showAdmin();
       }
     }
+
+
+const el=id=>document.getElementById(id);
+let customers=[],orderProducts=[],cart=[];
+const states='Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming|District of Columbia'.split('|');
+el('usStates').add(new Option('Select state','')); states.forEach(x=>el('usStates').add(new Option(x,x)));
+el('customerForm').onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector('button');btn.disabled=true;try{const row=Object.fromEntries(new FormData(e.target));for(const k in row)row[k]=row[k].trim();const {error}=await supabaseClient.from('gans_business_customers').insert(row);if(error)throw error;e.target.reset();el('customerMessage').textContent='Customer saved.';await loadCustomers();}catch(err){el('customerMessage').textContent=err.message;}finally{btn.disabled=false;}};
+async function loadCustomers(){const {data,error}=await supabaseClient.from('gans_business_customers').select('*').order('company_name');if(error){el('customerMessage').textContent=error.message;el('orderMessage').textContent=error.message;return;}customers=data;renderCustomers();const old=el('orderCustomer').value;el('orderCustomer').replaceChildren(new Option('Select customer',''));customers.forEach(c=>el('orderCustomer').add(new Option(c.company_name+' — '+c.city,c.id)));el('orderCustomer').value=old;showDelivery();}
+function renderCustomers(){el('customerList').replaceChildren();const q=el('customerSearch').value.toLowerCase();customers.filter(c=>[c.company_name,c.phone,c.city].join(' ').toLowerCase().includes(q)).forEach(c=>{const d=document.createElement('div');d.className='product';const t=document.createElement('p');t.textContent=c.company_name+' | '+c.phone+' | '+c.address_line1+', '+c.city+', '+c.state+' '+c.zip_code;const b=document.createElement('button');b.textContent='Create Order';b.onclick=async()=>{showAdminSection('create');await loadCustomers();el('orderCustomer').value=c.id;showDelivery();};d.append(t,b);el('customerList').append(d);});}
+function showDelivery(){const c=customers.find(c=>c.id===el('orderCustomer').value);el('delivery').textContent=c?[c.address_line1,c.address_line2,c.city,c.state,c.zip_code].filter(Boolean).join(', '):'';}
+async function loadOrderProducts(){const {data,error}=await supabaseClient.from('products').select('id,name,category,price').order('name');if(error){el('orderMessage').textContent=error.message;return;}orderProducts=data;renderOrderProducts();}
+function renderOrderProducts(){const q=el('orderProductSearch').value.toLowerCase();el('orderProduct').replaceChildren(new Option('Select product',''));orderProducts.filter(p=>p.price!==null&&[p.name,p.category].join(' ').toLowerCase().includes(q)).forEach(p=>el('orderProduct').add(new Option(p.name+' — '+formatMoney(p.price),p.id)));}
+function addOrderItem(){const p=orderProducts.find(p=>String(p.id)===el('orderProduct').value),q=Number(el('orderQty').value);if(!p||!Number.isSafeInteger(q)||q<1||q>100000){el('orderMessage').textContent='Select a product and valid quantity.';return;}const old=cart.find(x=>x.product_id===p.id);if(old)old.quantity+=q;else cart.push({product_id:p.id,name:p.name,price:Number(p.price),quantity:q});renderCart();}
+function renderCart(){el('cart').replaceChildren();cart.forEach((x,i)=>{const d=document.createElement('div');d.className='product';d.textContent=x.name+' × '+x.quantity+' = '+formatMoney(x.price*x.quantity)+' ';const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{cart.splice(i,1);renderCart();};d.append(b);el('cart').append(d);});el('cartTotal').textContent='Total: '+formatMoney(cart.reduce((n,x)=>n+x.price*x.quantity,0));}
+async function placeOrder(){if(!el('orderCustomer').value||!cart.length){el('orderMessage').textContent='Select customer and add products.';return;}if(!confirm('Submit this order?'))return;el('submitOrder').disabled=true;try{const {data,error}=await supabaseClient.rpc('gans_place_business_order',{customer_id:el('orderCustomer').value,items:cart.map(({product_id,quantity})=>({product_id,quantity}))});if(error)throw error;cart=[];renderCart();el('orderMessage').textContent='Order saved: '+data;await loadOrders();}catch(err){el('orderMessage').textContent=err.message;}finally{el('submitOrder').disabled=false;}}
 
     checkLogin();
   </script>
