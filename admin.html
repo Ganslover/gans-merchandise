@@ -526,7 +526,15 @@
 
     const supabaseClient = supabase.createClient(
       SUPABASE_URL,
-      SUPABASE_KEY
+      SUPABASE_KEY,
+      {
+        auth: {
+          storageKey: "gans-admin-auth-v1",
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false
+        }
+      }
     );
 
     function escapeHtml(value) {
@@ -596,7 +604,7 @@
     }
 
     async function logout() {
-      await supabaseClient.auth.signOut();
+      await supabaseClient.auth.signOut({ scope: "local" });
       customers=[]; orderProducts=[]; cart=[]; catalogRequest++; selectedOrderCategory=null; el("orderProductSearch").value=""; el("orderCategories").replaceChildren(); el("orderCatalog").replaceChildren(); el("catalogStatus").textContent=""; renderCustomers(); renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset(); document.getElementById("createLoginForm").reset(); document.getElementById("createLoginMessage").textContent="";
 
       document.getElementById("adminArea").style.display =
@@ -611,7 +619,7 @@
 
     async function showAdmin() {
       const {data,error}=await supabaseClient.rpc('gans_admin_allowed');
-      if(error||data!==true){await supabaseClient.auth.signOut();document.getElementById('loginMessage').textContent='Admin access not configured or denied. Run the SQL setup first.';return;}
+      if(error||data!==true){await supabaseClient.auth.signOut({ scope: "local" });document.getElementById('loginMessage').textContent='Admin access not configured or denied. Run the SQL setup first.';return;}
 
       document.getElementById("loginArea").style.display =
         "none";
