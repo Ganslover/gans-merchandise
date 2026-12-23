@@ -409,7 +409,7 @@
           </button>
         <button id="customersTab" class="dashboard-tab" onclick="showAdminSection('customers')">Manage Customers</button><button id="createTab" class="dashboard-tab" onclick="showAdminSection('create')">Create Order</button></div>
       </section>
-      <section id="customersSection" class="dashboard-section"><div class="card"><h2>Create Customer</h2><form id="customerForm"><label>Business name *</label><input name="company_name" required><label>Contact name</label><input name="customer_name"><label>Phone *</label><input name="phone" type="tel" required><label>Email (optional, not a login)</label><input name="order_email" type="email"><h2>U.S. delivery address</h2><label>Country</label><input value="United States" disabled><label>Street address *</label><input name="address_line1" required><label>Suite, unit, floor</label><input name="address_line2"><label>City *</label><input name="city" required><label>State *</label><select name="state" id="usStates" required></select><label>ZIP code *</label><input name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required><button class="primary">Save Customer</button></form><p id="customerMessage" role="status"></p></div><div class="card"><h2>Customers</h2><input id="customerSearch" placeholder="Search business or phone" oninput="renderCustomers()"><div id="customerList"></div></div></section>
+      <section id="customersSection" class="dashboard-section"><div class="card"><h2>Create Customer Login Account</h2><p>Create an approved website login for a customer whose email you have verified.</p><form id="createLoginForm"><label>Customer email</label><input id="customerLoginEmail" type="email" autocomplete="off" required><label>Initial password (at least 12 characters)</label><input id="customerLoginPassword" type="password" minlength="12" autocomplete="new-password" required><button class="primary" type="submit">Create Customer Account</button></form><p id="createLoginMessage" role="status"></p></div><div class="card"><h2>Create Customer</h2><form id="customerForm"><label>Business name *</label><input name="company_name" required><label>Contact name</label><input name="customer_name"><label>Phone *</label><input name="phone" type="tel" required><label>Email (optional, not a login)</label><input name="order_email" type="email"><h2>U.S. delivery address</h2><label>Country</label><input value="United States" disabled><label>Street address *</label><input name="address_line1" required><label>Suite, unit, floor</label><input name="address_line2"><label>City *</label><input name="city" required><label>State *</label><select name="state" id="usStates" required></select><label>ZIP code *</label><input name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required><button class="primary">Save Customer</button></form><p id="customerMessage" role="status"></p></div><div class="card"><h2>Customers</h2><input id="customerSearch" placeholder="Search business or phone" oninput="renderCustomers()"><div id="customerList"></div></div></section>
       <section id="createSection" class="dashboard-section"><div class="card"><h2>Create Order</h2><label>Customer</label><select id="orderCustomer" onchange="showDelivery()"></select><p id="delivery"></p><h3>Browse categories</h3><div id="orderCategories" class="order-categories" aria-label="Product categories"></div><label for="orderProductSearch">Search products</label><input id="orderProductSearch" placeholder="Search by product name or category" oninput="renderOrderProducts()"><p id="catalogStatus" role="status"></p><div id="orderCatalog" class="order-catalog"></div><h3>Your order</h3><div id="cart"></div><h3 id="cartTotal">Total: $0.00</h3><button class="primary" id="submitOrder" onclick="placeOrder()">Place Order</button><p id="orderMessage" role="status"></p></div></section>
       <section
         id="ordersSection"
@@ -597,7 +597,7 @@
 
     async function logout() {
       await supabaseClient.auth.signOut();
-      customers=[]; orderProducts=[]; cart=[]; catalogRequest++; selectedOrderCategory=null; el("orderProductSearch").value=""; el("orderCategories").replaceChildren(); el("orderCatalog").replaceChildren(); el("catalogStatus").textContent=""; renderCustomers(); renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset();
+      customers=[]; orderProducts=[]; cart=[]; catalogRequest++; selectedOrderCategory=null; el("orderProductSearch").value=""; el("orderCategories").replaceChildren(); el("orderCatalog").replaceChildren(); el("catalogStatus").textContent=""; renderCustomers(); renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset(); document.getElementById("createLoginForm").reset(); document.getElementById("createLoginMessage").textContent="";
 
       document.getElementById("adminArea").style.display =
         "none";
@@ -1371,6 +1371,20 @@ function renderCart(){el('cart').replaceChildren();cart.forEach((x,i)=>{const d=
 async function placeOrder(){if(!el('orderCustomer').value||!cart.length){el('orderMessage').textContent='Select customer and add products.';return;}if(!confirm('Submit this order?'))return;el('submitOrder').disabled=true;try{const {data,error}=await supabaseClient.rpc('gans_place_business_order',{customer_id:el('orderCustomer').value,items:cart.map(({product_id,quantity})=>({product_id,quantity}))});if(error)throw error;cart=[];renderCart();el('orderMessage').textContent='Order saved: '+data;await loadOrders();}catch(err){el('orderMessage').textContent=err.message;}finally{el('submitOrder').disabled=false;}}
 
     checkLogin();
+
+document.getElementById('createLoginForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const msg = document.getElementById('createLoginMessage');
+  const btn = this.querySelector('button');
+  btn.disabled = true; msg.textContent = 'Creating account...';
+  try {
+    const {data,error} = await supabaseClient.functions.invoke('swift-task', {body:{email:document.getElementById('customerLoginEmail').value.trim(),password:document.getElementById('customerLoginPassword').value}});
+    if(error){let detail; try { detail = await error.context.json(); } catch {} throw new Error(detail?.error || error.message);}
+    if(!data?.success) throw new Error(data?.error || 'Account creation was not confirmed.');
+    this.reset(); msg.textContent='Customer login created and approved.'; msg.style.color='#86efac';
+  } catch(error) {msg.textContent=error.message; msg.style.color='#ff8a80';}
+  finally {document.getElementById('customerLoginPassword').value=''; btn.disabled=false;}
+});
   </script>
 </body>
 </html>
