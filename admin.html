@@ -325,7 +325,17 @@
         font-size: 13px;
       }
     }
-  </style>
+  
+.order-categories{display:flex;flex-direction:column;gap:7px;max-height:240px;overflow-y:auto;padding:4px;margin-bottom:15px;border:1px solid #444;border-radius:8px}
+.order-categories button{background:#252525;color:white;text-align:left;border:1px solid #444;flex-shrink:0}
+.order-categories button.active{background:#f1c232;color:#111;font-weight:bold}
+.order-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;max-height:650px;overflow-y:auto;padding:4px}
+.catalog-product{background:#222;border:1px solid #444;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere}
+.catalog-product img,.catalog-placeholder{width:100%;height:140px;object-fit:contain;background:#333;border-radius:6px}
+.catalog-placeholder{display:grid;place-items:center;color:#aaa;font-size:13px}
+.catalog-product input{margin:0;padding:8px}.catalog-product button{margin-top:auto;padding:10px;font-size:14px}.catalog-product button:disabled{opacity:.45;cursor:not-allowed}
+.catalog-price{color:#f1c232;font-weight:bold}#catalogStatus{color:#aaa;font-size:14px}
+</style>
 </head>
 
 <body>
@@ -397,7 +407,7 @@
         <button id="customersTab" class="dashboard-tab" onclick="showAdminSection('customers')">Manage Customers</button><button id="createTab" class="dashboard-tab" onclick="showAdminSection('create')">Create Order</button></div>
       </section>
       <section id="customersSection" class="dashboard-section"><div class="card"><h2>Create Customer</h2><form id="customerForm"><label>Business name *</label><input name="company_name" required><label>Contact name</label><input name="customer_name"><label>Phone *</label><input name="phone" type="tel" required><label>Email (optional, not a login)</label><input name="order_email" type="email"><h2>U.S. delivery address</h2><label>Country</label><input value="United States" disabled><label>Street address *</label><input name="address_line1" required><label>Suite, unit, floor</label><input name="address_line2"><label>City *</label><input name="city" required><label>State *</label><select name="state" id="usStates" required></select><label>ZIP code *</label><input name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required><button class="primary">Save Customer</button></form><p id="customerMessage" role="status"></p></div><div class="card"><h2>Customers</h2><input id="customerSearch" placeholder="Search business or phone" oninput="renderCustomers()"><div id="customerList"></div></div></section>
-      <section id="createSection" class="dashboard-section"><div class="card"><h2>Create Order</h2><label>Customer</label><select id="orderCustomer" onchange="showDelivery()"></select><p id="delivery"></p><label>Search products</label><input id="orderProductSearch" oninput="renderOrderProducts()"><select id="orderProduct"></select><label>Boxes</label><input id="orderQty" type="number" min="1" step="1" value="1"><button class="primary" onclick="addOrderItem()">Add Product</button><div id="cart"></div><h3 id="cartTotal">Total: $0.00</h3><button class="primary" id="submitOrder" onclick="placeOrder()">Place Order</button><p id="orderMessage" role="status"></p></div></section>
+      <section id="createSection" class="dashboard-section"><div class="card"><h2>Create Order</h2><label>Customer</label><select id="orderCustomer" onchange="showDelivery()"></select><p id="delivery"></p><h3>Browse categories</h3><div id="orderCategories" class="order-categories" aria-label="Product categories"></div><label for="orderProductSearch">Search products</label><input id="orderProductSearch" placeholder="Search by product name or category" oninput="renderOrderProducts()"><p id="catalogStatus" role="status"></p><div id="orderCatalog" class="order-catalog"></div><h3>Your order</h3><div id="cart"></div><h3 id="cartTotal">Total: $0.00</h3><button class="primary" id="submitOrder" onclick="placeOrder()">Place Order</button><p id="orderMessage" role="status"></p></div></section>
       <section
         id="ordersSection"
         class="dashboard-section active"
@@ -584,7 +594,7 @@
 
     async function logout() {
       await supabaseClient.auth.signOut();
-      customers=[]; orderProducts=[]; cart=[]; renderCustomers(); renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset();
+      customers=[]; orderProducts=[]; cart=[]; catalogRequest++; selectedOrderCategory=null; el("orderProductSearch").value=""; el("orderCategories").replaceChildren(); el("orderCatalog").replaceChildren(); el("catalogStatus").textContent=""; renderCustomers(); renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset();
 
       document.getElementById("adminArea").style.display =
         "none";
@@ -1275,9 +1285,60 @@ el('customerForm').onsubmit=async e=>{e.preventDefault();const btn=e.target.quer
 async function loadCustomers(){const {data,error}=await supabaseClient.from('gans_business_customers').select('*').order('company_name');if(error){el('customerMessage').textContent=error.message;el('orderMessage').textContent=error.message;return;}customers=data;renderCustomers();const old=el('orderCustomer').value;el('orderCustomer').replaceChildren(new Option('Select customer',''));customers.forEach(c=>el('orderCustomer').add(new Option(c.company_name+' — '+c.city,c.id)));el('orderCustomer').value=old;showDelivery();}
 function renderCustomers(){el('customerList').replaceChildren();const q=el('customerSearch').value.toLowerCase();customers.filter(c=>[c.company_name,c.phone,c.city].join(' ').toLowerCase().includes(q)).forEach(c=>{const d=document.createElement('div');d.className='product';const t=document.createElement('p');t.textContent=c.company_name+' | '+c.phone+' | '+c.address_line1+', '+c.city+', '+c.state+' '+c.zip_code;const b=document.createElement('button');b.textContent='Create Order';b.onclick=async()=>{showAdminSection('create');await loadCustomers();el('orderCustomer').value=c.id;showDelivery();};d.append(t,b);el('customerList').append(d);});}
 function showDelivery(){const c=customers.find(c=>c.id===el('orderCustomer').value);el('delivery').textContent=c?[c.address_line1,c.address_line2,c.city,c.state,c.zip_code].filter(Boolean).join(', '):'';}
-async function loadOrderProducts(){const {data,error}=await supabaseClient.from('products').select('id,name,category,price').order('name');if(error){el('orderMessage').textContent=error.message;return;}orderProducts=data;renderOrderProducts();}
-function renderOrderProducts(){const q=el('orderProductSearch').value.toLowerCase();el('orderProduct').replaceChildren(new Option('Select product',''));orderProducts.filter(p=>p.price!==null&&[p.name,p.category].join(' ').toLowerCase().includes(q)).forEach(p=>el('orderProduct').add(new Option(p.name+' — '+formatMoney(p.price),p.id)));}
-function addOrderItem(){const p=orderProducts.find(p=>String(p.id)===el('orderProduct').value),q=Number(el('orderQty').value);if(!p||!Number.isSafeInteger(q)||q<1||q>100000){el('orderMessage').textContent='Select a product and valid quantity.';return;}const old=cart.find(x=>x.product_id===p.id);if(old)old.quantity+=q;else cart.push({product_id:p.id,name:p.name,price:Number(p.price),quantity:q});renderCart();}
+let selectedOrderCategory = null;
+let catalogRequest = 0;
+const catalogCategory = p => String(p.category || '').trim() || 'Uncategorized';
+async function loadOrderProducts(){
+  const request = ++catalogRequest;
+  el('catalogStatus').textContent='Loading products...';
+  el('orderCatalog').replaceChildren(); el('orderCategories').replaceChildren();
+  try {
+    const rows=[];
+    for(let offset=0;;offset+=200){
+      const {data,error}=await supabaseClient.from('products').select('id,name,category,price,image_url').order('name').order('id').range(offset,offset+199);
+      if(error)throw error;
+      rows.push(...data); if(data.length<200)break;
+    }
+    if(request!==catalogRequest)return;
+    orderProducts=rows;
+    if(selectedOrderCategory!==null && selectedOrderCategory!=='' && !rows.some(p=>catalogCategory(p)===selectedOrderCategory))selectedOrderCategory=null;
+    renderOrderCategories();renderOrderProducts();
+  }catch(err){if(request===catalogRequest)el('catalogStatus').textContent='Could not load products: '+err.message;}
+}
+function renderOrderCategories(){
+  const counts=new Map();for(const p of orderProducts){const c=catalogCategory(p);counts.set(c,(counts.get(c)||0)+1);}
+  const root=el('orderCategories');const scroll=root.scrollTop;root.replaceChildren();
+  for(const c of ['',...Array.from(counts.keys()).sort((a,b)=>a.localeCompare(b))]){
+    const btn=document.createElement('button');btn.type='button';btn.textContent=(c||'All categories')+' ('+(c?counts.get(c):orderProducts.length)+')';
+    btn.classList.toggle('active',selectedOrderCategory===c);btn.setAttribute('aria-pressed',String(selectedOrderCategory===c));
+    btn.onclick=()=>{selectedOrderCategory=c;renderOrderCategories();renderOrderProducts();};root.append(btn);
+  }root.scrollTop=scroll;
+}
+function renderOrderProducts(){
+  const q=el('orderProductSearch').value.trim().toLowerCase(),root=el('orderCatalog');root.replaceChildren();
+  if(selectedOrderCategory===null&&!q){el('catalogStatus').textContent='Choose a category above or search for a product.';return;}
+  const matches=orderProducts.filter(p=>(!selectedOrderCategory||catalogCategory(p)===selectedOrderCategory)&&[p.name,catalogCategory(p)].join(' ').toLowerCase().includes(q));
+  el('catalogStatus').textContent=matches.length+' product(s) found';
+  for(const p of matches){
+    const card=document.createElement('article');card.className='catalog-product';
+    const fallback=()=>{const d=document.createElement('div');d.className='catalog-placeholder';d.textContent='No photo available';return d;};
+    let url;try{url=new URL(p.image_url);if(!['https:','http:'].includes(url.protocol))url=null;}catch{}
+    if(url){const img=document.createElement('img');img.loading='lazy';img.alt=p.name||'Product';img.src=url.href;img.onerror=()=>img.replaceWith(fallback());card.append(img);}else card.append(fallback());
+    const name=document.createElement('strong');name.textContent=p.name||'Unnamed product';
+    const priced=p.price!==null&&p.price!==undefined&&p.price!==''&&Number.isFinite(Number(p.price))&&Number(p.price)>=0;
+    const price=document.createElement('div');price.className='catalog-price';price.textContent=priced?formatMoney(p.price):'Price pending';
+    const label=document.createElement('label');label.textContent='Boxes';const qty=document.createElement('input');qty.type='number';qty.min='1';qty.max='100000';qty.step='1';qty.value='1';qty.disabled=!priced;label.append(qty);
+    const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent='Add to order';btn.disabled=!priced;btn.onclick=()=>addOrderItem(p,Number(qty.value));
+    card.append(name,price,label,btn);root.append(card);
+  }
+}
+function addOrderItem(p,q){
+  if(!Number.isSafeInteger(q)||q<1||q>100000){alert('Enter a valid quantity from 1 to 100000.');return;}
+  const old=cart.find(x=>x.product_id===p.id);
+  if(old&&old.quantity+q>100000){alert('Maximum quantity is 100000 per product.');return;}
+  if(old){old.quantity+=q;old.price=Number(p.price);}else cart.push({product_id:p.id,name:p.name,price:Number(p.price),quantity:q});
+  renderCart();el('catalogStatus').textContent=p.name+' added to order.';
+}
 function renderCart(){el('cart').replaceChildren();cart.forEach((x,i)=>{const d=document.createElement('div');d.className='product';d.textContent=x.name+' × '+x.quantity+' = '+formatMoney(x.price*x.quantity)+' ';const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{cart.splice(i,1);renderCart();};d.append(b);el('cart').append(d);});el('cartTotal').textContent='Total: '+formatMoney(cart.reduce((n,x)=>n+x.price*x.quantity,0));}
 async function placeOrder(){if(!el('orderCustomer').value||!cart.length){el('orderMessage').textContent='Select customer and add products.';return;}if(!confirm('Submit this order?'))return;el('submitOrder').disabled=true;try{const {data,error}=await supabaseClient.rpc('gans_place_business_order',{customer_id:el('orderCustomer').value,items:cart.map(({product_id,quantity})=>({product_id,quantity}))});if(error)throw error;cart=[];renderCart();el('orderMessage').textContent='Order saved: '+data;await loadOrders();}catch(err){el('orderMessage').textContent=err.message;}finally{el('submitOrder').disabled=false;}}
 
