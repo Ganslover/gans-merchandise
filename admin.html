@@ -335,6 +335,9 @@
 .catalog-placeholder{display:grid;place-items:center;color:#aaa;font-size:13px}
 .catalog-product input{margin:0;padding:8px}.catalog-product button{margin-top:auto;padding:10px;font-size:14px}.catalog-product button:disabled{opacity:.45;cursor:not-allowed}
 .catalog-price{color:#f1c232;font-weight:bold}#catalogStatus{color:#aaa;font-size:14px}
+.status-editor{font-size:14px;text-align:left;margin-top:12px;min-width:160px}.status-editor select{margin:5px 0 8px}.status-feedback{font-size:12px;color:#f1c232;overflow-wrap:anywhere}
+
+.status-editor{position:relative;display:inline-block;min-width:0;text-align:right;margin-top:4px}.status-popup{position:relative}.status-popup summary{cursor:pointer;list-style:none;font-size:14px}.status-popup summary::-webkit-details-marker{display:none}.status-popup summary::after{content:' ▾'}.status-options{position:absolute;right:0;top:100%;z-index:10;min-width:145px;background:#222;border:1px solid #555;border-radius:9px;padding:5px;box-shadow:0 6px 18px #0008}.status-options button{display:block;width:100%;text-align:left;background:transparent;color:white;font-size:14px;padding:9px}.status-options button:hover{background:#444}.status-popup [data-status="Pending"]{color:#facc15}.status-popup [data-status="Shipped"]{color:#93c5fd}.status-popup [data-status="Delivered"]{color:#86efac}.status-feedback{margin:4px 0;max-width:180px}.status-feedback:empty{display:none}
 </style>
 </head>
 
@@ -842,9 +845,15 @@
                     ${formatMoney(order.total)}
                     <br>
 
-                    <span class="status">
-                      ${escapeHtml(order.status || "Pending")}
-                    </span>
+                    <div class="status-editor" data-order-id="${escapeHtml(order.id)}">
+                      <details class="status-popup">
+                        <summary class="status order-current-status" data-status="${escapeHtml(order.status || 'Pending')}">${escapeHtml(order.status || 'Pending')}</summary>
+                        <div class="status-options">
+                          ${['Pending','Shipped','Delivered'].map(v=>`<button type="button" data-status="${v}" onclick="saveOrderStatus(this)">${v}</button>`).join('')}
+                        </div>
+                      </details>
+                      <p class="status-feedback" role="status"></p>
+                    </div>
                   </div>
                 </div>
 
@@ -930,6 +939,25 @@
       }
     }
 
+    async function saveOrderStatus(button) {
+      const editor=button.closest('.status-editor');
+      const popup=editor.querySelector('details');
+      const feedback=editor.querySelector('.status-feedback');
+      const status=button.dataset.status;
+      if(!['Pending','Shipped','Delivered'].includes(status)||editor.dataset.saving)return;
+      editor.dataset.saving='true';
+      const buttons=editor.querySelectorAll('button');
+      buttons.forEach(b=>b.disabled=true);feedback.textContent='Saving...';
+      try {
+        const {data,error}=await supabaseClient.from('orders').update({status}).eq('id',editor.dataset.orderId).select('id,status').single();
+        if(error)throw error;
+        const badge=editor.querySelector('summary');badge.textContent=data.status;badge.dataset.status=data.status;
+        popup.open=false;feedback.textContent='';
+      } catch(err){feedback.textContent='Could not save: '+err.message;}
+      finally{delete editor.dataset.saving;buttons.forEach(b=>b.disabled=false);}
+    }
+    document.addEventListener('click', e=>{document.querySelectorAll('.status-popup[open]').forEach(p=>{if(!p.contains(e.target))p.open=false;});});
+    document.addEventListener('keydown', e=>{if(e.key==='Escape')document.querySelectorAll('.status-popup[open]').forEach(p=>p.open=false);});
     function searchOrders() {
       const search =
         document
