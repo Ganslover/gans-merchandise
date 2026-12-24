@@ -398,6 +398,7 @@
           >
             Customer Orders
           </button>
+          <button id="profitTab" class="dashboard-tab" onclick="showAdminSection('profit')">Profit &amp; Sales</button>
 
           <button
             id="productsTab"
@@ -409,6 +410,7 @@
           </button>
         <button id="customersTab" class="dashboard-tab" onclick="showAdminSection('customers')">Manage Customers</button><button id="createTab" class="dashboard-tab" onclick="showAdminSection('create')">Create Order</button></div>
       </section>
+      <section id="profitSection" class="dashboard-section"><div class="card"><h2>Profit &amp; Sales</h2><p>Delivered orders, grouped by order date (New York time). Gross profit excludes overhead and taxes.</p><label>Period</label><select id="profitPeriod" onchange="loadProfit()"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom dates</option></select><label>From</label><input type="date" id="profitFrom" onchange="loadProfit()"><label>To</label><input type="date" id="profitTo" onchange="loadProfit()"><button class="primary" onclick="loadProfit()">Refresh</button><div id="profitResults" role="status"></div></div></section>
       <section id="customersSection" class="dashboard-section"><div class="card"><h2>Create Customer Login Account</h2><p>Create an approved website login for a customer whose email you have verified.</p><form id="createLoginForm"><label>Customer email</label><input id="customerLoginEmail" type="email" autocomplete="off" required><label>Initial password (at least 12 characters)</label><input id="customerLoginPassword" type="password" minlength="12" autocomplete="new-password" required><button class="primary" type="submit">Create Customer Account</button></form><p id="createLoginMessage" role="status"></p></div><div class="card"><h2>Create Customer</h2><form id="customerForm"><label>Business name *</label><input name="company_name" required><label>Contact name</label><input name="customer_name"><label>Phone *</label><input name="phone" type="tel" required><label>Email (optional, not a login)</label><input name="order_email" type="email"><h2>U.S. delivery address</h2><label>Country</label><input value="United States" disabled><label>Street address *</label><input name="address_line1" required><label>Suite, unit, floor</label><input name="address_line2"><label>City *</label><input name="city" required><label>State *</label><select name="state" id="usStates" required></select><label>ZIP code *</label><input name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required><button class="primary">Save Customer</button></form><p id="customerMessage" role="status"></p></div><div class="card"><h2>Customers</h2><input id="customerSearch" placeholder="Search business or phone" oninput="renderCustomers()"><div id="customerList"></div></div></section>
       <section id="createSection" class="dashboard-section"><div class="card"><h2>Create Order</h2><label>Customer</label><select id="orderCustomer" onchange="showDelivery()"></select><p id="delivery"></p><h3>Browse categories</h3><div id="orderCategories" class="order-categories" aria-label="Product categories"></div><label for="orderProductSearch">Search products</label><input id="orderProductSearch" placeholder="Search by product name or category" oninput="renderOrderProducts()"><p id="catalogStatus" role="status"></p><div id="orderCatalog" class="order-catalog"></div><h3>Your order</h3><div id="cart"></div><h3 id="cartTotal">Total: $0.00</h3><button class="primary" id="submitOrder" onclick="placeOrder()">Place Order</button><p id="orderMessage" role="status"></p></div></section>
       <section
@@ -455,7 +457,7 @@
             placeholder="Product name"
           >
 
-          <label for="price">Price (optional)</label>
+          <label for="purchasePrice">Purchase price per selling unit ($, private)</label><input type="number" id="purchasePrice" min="0" step="0.0001" placeholder="Unknown / not entered"><small id="unitProfit"></small><label for="price">Selling price (optional)</label>
           <input
             type="number"
             id="price"
@@ -615,6 +617,7 @@
 
       document.getElementById("orders").innerHTML = "";
       document.getElementById("products").innerHTML = "";
+      el("profitResults").replaceChildren(); clearForm(); profitRequest++;
     }
 
     async function showAdmin() {
@@ -627,18 +630,19 @@
       document.getElementById("adminArea").style.display =
         "block";
 
-      showAdminSection("orders");
+      showAdminSection("profit");
       loadOrders();
       loadProducts();
     }
 
     function showAdminSection(section) {
-      for(const name of ['orders','products','customers','create']) {
+      for(const name of ['orders','products','customers','create','profit']) {
         document.getElementById(name+'Section').classList.toggle('active',name===section);
         document.getElementById(name+'Tab').classList.toggle('active',name===section);
       }
       if(section==='customers'||section==='create') loadCustomers();
       if(section==='create') loadOrderProducts();
+      if(section==='profit') loadProfit();
     }
     async function fetchAllOrders() {
       const allOrders = [];
@@ -855,7 +859,7 @@
 
                     <div class="status-editor" data-order-id="${escapeHtml(order.id)}">
                       <details class="status-popup">
-                        <summary class="status order-current-status" data-status="escapeHtml(order.status||'Pending')">{escapeHtml(order.status || 'Pending')}</summary>
+                        <summary class="status order-current-status" data-status="${escapeHtml(order.status || 'Pending')}">${escapeHtml(order.status || 'Pending')}</summary>
                         <div class="status-options">
                           ${['Pending','Shipped','Delivered'].map(v=>`<button type="button" data-status="${v}" onclick="saveOrderStatus(this)">${v}</button>`).join('')}
                         </div>
@@ -1009,6 +1013,10 @@
 
       container.innerHTML = "";
 
+      let costs;
+      try { costs = new Map((await readPages('gans_product_costs','product_id,purchase_price','product_id')).map(x=>[String(x.product_id),x.purchase_price])); }
+      catch(err){container.textContent='Cannot load private costs: '+err.message;return;}
+      for(const p of data||[]) p.purchase_price=costs.get(String(p.id))??null;
       const filter = document.getElementById("productCategoryFilter");
       const previous = filter.value;
       filter.replaceChildren(new Option("All categories", ""));
@@ -1061,7 +1069,7 @@
 
           <br>
 
-          ${displayedPrice}
+          Selling: ${displayedPrice}<br>Purchase: ${product.purchase_price==null?"Not entered":formatMoney(product.purchase_price)}<br>Unit gross profit: ${product.purchase_price==null||product.price==null?"Unknown":formatMoney(Number(product.price)-Number(product.purchase_price))}
 
           <br>
 
@@ -1174,6 +1182,8 @@
         return;
       }
 
+      const cost=el('purchasePrice').value.trim();
+      if(cost!==''&&(!Number.isFinite(Number(cost))||Number(cost)<0||Number(cost)>=10000000000)){message.textContent='Invalid purchase price';return;}
       message.textContent = "Saving product...";
 
       let imageUrl = "";
@@ -1219,10 +1229,10 @@
         ? await supabaseClient
             .from("products")
             .update(productData)
-            .eq("id", id)
+            .eq("id", id).select("id").single()
         : await supabaseClient
             .from("products")
-            .insert([productData]);
+            .insert([productData]).select("id").single();
 
       if (result.error) {
         message.textContent =
@@ -1230,6 +1240,10 @@
         return;
       }
 
+      const savedId=result.data.id;
+      el('productId').value=savedId;
+      const costResult=cost===''?await supabaseClient.from('gans_product_costs').delete().eq('product_id',savedId):await supabaseClient.from('gans_product_costs').upsert({product_id:savedId,purchase_price:Number(cost)});
+      if(costResult.error){message.textContent='Product saved, but purchase price failed: '+costResult.error.message+'. Retry Save Product.';return;}
       message.textContent =
         id
           ? "Product updated successfully!"
@@ -1248,6 +1262,7 @@
 
       document.getElementById("price").value =
         product.price ?? "";
+      el("purchasePrice").value=product.purchase_price??""; updateUnitProfit();
 
       document.getElementById("category").value =
         product.category || "";
@@ -1294,6 +1309,7 @@
       document.getElementById("productId").value = "";
       document.getElementById("name").value = "";
       document.getElementById("price").value = "";
+      el("purchasePrice").value=""; updateUnitProfit();
       document.getElementById("category").value = "";
       document.getElementById("description").value = "";
       document.getElementById("photo").value = "";
@@ -1378,6 +1394,18 @@ function addOrderItem(p,q){
 function renderCart(){el('cart').replaceChildren();cart.forEach((x,i)=>{const d=document.createElement('div');d.className='product';d.textContent=x.name+' × '+x.quantity+' = '+formatMoney(x.price*x.quantity)+' ';const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{cart.splice(i,1);renderCart();};d.append(b);el('cart').append(d);});el('cartTotal').textContent='Total: '+formatMoney(cart.reduce((n,x)=>n+x.price*x.quantity,0));}
 async function placeOrder(){if(!el('orderCustomer').value||!cart.length){el('orderMessage').textContent='Select customer and add products.';return;}if(!confirm('Submit this order?'))return;el('submitOrder').disabled=true;try{const {data,error}=await supabaseClient.rpc('gans_place_business_order',{customer_id:el('orderCustomer').value,items:cart.map(({product_id,quantity})=>({product_id,quantity}))});if(error)throw error;cart=[];renderCart();el('orderMessage').textContent='Order saved: '+data;await loadOrders();}catch(err){el('orderMessage').textContent=err.message;}finally{el('submitOrder').disabled=false;}}
 
+    let profitRequest=0;
+    async function readPages(table,columns,key){const rows=[];for(let offset=0;;offset+=200){const {data,error}=await supabaseClient.from(table).select(columns).order(key).range(offset,offset+199);if(error)throw error;rows.push(...data);if(data.length<200)return rows;}}
+    function updateUnitProfit(){const c=el('purchasePrice').value,p=el('price').value;el('unitProfit').textContent=c!==''&&p!==''?'Gross profit per selling unit: '+formatMoney(Number(p)-Number(c)):'';}
+    el('purchasePrice').addEventListener('input',updateUnitProfit);el('price').addEventListener('input',updateUnitProfit);
+    const nyDate=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+    async function loadProfit(){const req=++profitRequest,root=el('profitResults');root.textContent='Loading profit report...';try{
+      const [orders,items,costs]=await Promise.all([readPages('orders','id,status,created_at','id'),readPages('order_items','id,order_id,product_id,product_name,quantity,unit_price','id'),readPages('gans_sale_costs','order_item_id,purchase_price','order_item_id')]);if(req!==profitRequest)return;
+      const today=nyDate(new Date()),period=el('profitPeriod').value;let from='',to='';if(period==='today')from=to=today;if(period==='month')from=today.slice(0,7)+'-01';if(period==='year')from=today.slice(0,4)+'-01-01';if(period==='week'){const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));from=d.toISOString().slice(0,10);}if(period==='custom'){from=el('profitFrom').value;to=el('profitTo').value;if(from&&to&&from>to)throw Error('From date must precede To date');}else if(period!=='all')to=today;
+      const selected=orders.filter(o=>{if(!o.created_at)return false;const d=nyDate(new Date(o.created_at));return (!from||d>=from)&&(!to||d<=to);});const delivered=new Map(selected.filter(o=>String(o.status).toLowerCase()==='delivered').map(o=>[o.id,o]));const cm=new Map(costs.map(c=>[c.order_item_id,Number(c.purchase_price)]));let revenue=0,knownRevenue=0,cost=0,missing=0;const groups=new Map(),byOrder=new Map();for(const i of items){if(!delivered.has(i.order_id))continue;const q=Number(i.quantity),r=q*Number(i.unit_price);revenue+=r;const known=cm.has(i.id)&&i.unit_price!=null&&i.quantity!=null;const c=known?q*cm.get(i.id):0;if(known){knownRevenue+=r;cost+=c;}else missing++;for(const [map,key] of [[groups,i.product_id==null?'unlinked:'+i.product_name:String(i.product_id)],[byOrder,i.order_id]]){const g=map.get(key)||{name:map===groups?i.product_name:key.slice(0,8),revenue:0,cost:0,profit:0,missing:0};g.revenue+=r;g.cost+=c;if(known)g.profit+=r-c;else g.missing++;map.set(key,g);}}
+      const noItems=delivered.size-byOrder.size;const complete=!missing&&!noItems;const pending=selected.length-delivered.size;const table=(map)=>'<table class="order-items"><thead><tr><th>Name</th><th>Sales</th><th>Known cost</th><th>Gross profit</th></tr></thead><tbody>'+Array.from(map.values()).map(g=>`<tr><td>${escapeHtml(g.name)}</td><td>${formatMoney(g.revenue)}</td><td>${formatMoney(g.cost)}</td><td>${g.missing?'Incomplete':formatMoney(g.profit)}</td></tr>`).join('')+'</tbody></table>';
+      root.innerHTML=`<h3>Delivered sales (item totals): ${formatMoney(revenue)}</h3><p>Recorded cost: ${formatMoney(cost)}</p><h2>Gross profit: ${complete?formatMoney(knownRevenue-cost):'Incomplete'}</h2><p>Profit on costed items: ${formatMoney(knownRevenue-cost)}</p><p>Margin: ${complete&&revenue>0?((revenue-cost)/revenue*100).toFixed(1)+'%':'Unavailable'}</p><p>Delivered orders: ${delivered.size} | Other orders: ${pending}</p><p>Items missing costs: ${missing} | Delivered orders without items: ${noItems}</p><h3>Product-wise profit</h3>${table(groups)}<h3>Order-wise profit</h3>${table(byOrder)}`;
+    }catch(err){if(req===profitRequest)root.textContent='Unable to load profit: '+err.message;}}
     checkLogin();
 
 document.getElementById('createLoginForm').addEventListener('submit', async function(e) {
@@ -1396,4 +1424,3 @@ document.getElementById('createLoginForm').addEventListener('submit', async func
   </script>
 </body>
 </html>
-
