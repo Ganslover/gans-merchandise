@@ -338,6 +338,7 @@
 .status-editor{font-size:14px;text-align:left;margin-top:12px;min-width:160px}.status-editor select{margin:5px 0 8px}.status-feedback{font-size:12px;color:#f1c232;overflow-wrap:anywhere}
 
 .status-editor{position:relative;display:inline-block;min-width:0;text-align:right;margin-top:4px}.status-popup{position:relative}.status-popup summary{cursor:pointer;list-style:none;font-size:14px}.status-popup summary::-webkit-details-marker{display:none}.status-popup summary::after{content:' ▾'}.status-options{position:absolute;right:0;top:100%;z-index:10;min-width:145px;background:#222;border:1px solid #555;border-radius:9px;padding:5px;box-shadow:0 6px 18px #0008}.status-options button{display:block;width:100%;text-align:left;background:transparent;color:white;font-size:14px;padding:9px}.status-options button:hover{background:#444}.status-popup [data-status="Pending"]{color:#facc15}.status-popup [data-status="Shipped"]{color:#93c5fd}.status-popup [data-status="Delivered"]{color:#86efac}.status-feedback{margin:4px 0;max-width:180px}.status-feedback:empty{display:none}
+.special-product{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}.special-product img,.special-product .catalog-placeholder{width:120px;height:120px;object-fit:contain;background:#333;border-radius:8px}.special-product p{margin:0 0 8px}.special-product .actions{flex-wrap:wrap}.special-product .actions button:disabled{opacity:.5}@media(max-width:480px){.special-product{grid-template-columns:80px minmax(0,1fr)}.special-product img,.special-product .catalog-placeholder{width:80px;height:80px}.special-product button{font-size:13px;padding:9px}}
 </style>
 </head>
 
@@ -411,7 +412,7 @@
         <button id="specialTab" class="dashboard-tab" onclick="showAdminSection('special')">Special Customer Pricing</button><button id="customersTab" class="dashboard-tab" onclick="showAdminSection('customers')">Manage Customers</button><button id="createTab" class="dashboard-tab" onclick="showAdminSection('create')">Create Order</button></div>
       </section>
       <section id="profitSection" class="dashboard-section"><div class="card"><h2>Profit &amp; Sales</h2><p>Delivered orders, grouped by order date (New York time). Gross profit excludes overhead and taxes.</p><label>Period</label><select id="profitPeriod" onchange="loadProfit()"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom dates</option></select><label>From</label><input type="date" id="profitFrom" onchange="loadProfit()"><label>To</label><input type="date" id="profitTo" onchange="loadProfit()"><button class="primary" onclick="loadProfit()">Refresh</button><div id="profitResults" role="status"></div></div></section>
-      <section id="specialSection" class="dashboard-section"><div class="card"><h2>Special Customer Pricing</h2><p>Prices apply only to the selected website login. Minimum order: $200. Removing a special price restores the regular price.</p><label for="specialCustomer">Customer login</label><select id="specialCustomer" onchange="loadSpecialPrices()"></select><button type="button" onclick="loadSpecialCustomers()">Refresh accounts</button><label for="specialSearch">Search products</label><input id="specialSearch" placeholder="Product name or category" oninput="renderSpecialPrices()"><p id="specialMessage" role="status"></p><div id="specialList"></div></div></section><section id="customersSection" class="dashboard-section"><div class="card"><h2>Create Customer Login Account</h2><p>Create an approved website login for a customer whose email you have verified.</p><form id="createLoginForm"><label>Customer email</label><input id="customerLoginEmail" type="email" autocomplete="off" required><label>Initial password (at least 12 characters)</label><input id="customerLoginPassword" type="password" minlength="12" autocomplete="new-password" required><button class="primary" type="submit">Create Customer Account</button></form><p id="createLoginMessage" role="status"></p></div><div class="card"><h2>Create Customer</h2><form id="customerForm"><label>Business name *</label><input name="company_name" required><label>Contact name</label><input name="customer_name"><label>Phone *</label><input name="phone" type="tel" required><label>Email (optional, not a login)</label><input name="order_email" type="email"><h2>U.S. delivery address</h2><label>Country</label><input value="United States" disabled><label>Street address *</label><input name="address_line1" required><label>Suite, unit, floor</label><input name="address_line2"><label>City *</label><input name="city" required><label>State *</label><select name="state" id="usStates" required></select><label>ZIP code *</label><input name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required><button class="primary">Save Customer</button></form><p id="customerMessage" role="status"></p></div><div class="card"><h2>Customers</h2><input id="customerSearch" placeholder="Search business or phone" oninput="renderCustomers()"><div id="customerList"></div></div></section>
+      <section id="specialSection" class="dashboard-section"><div class="card"><h2>Special Customer Pricing</h2><p>Prices apply only to the selected website login. Minimum order: $200. Removing a special price restores the regular price.</p><label for="specialCustomer">Customer login</label><select id="specialCustomer" onchange="loadSpecialPrices()"></select><button type="button" onclick="loadSpecialCustomers()">Refresh accounts</button><label for="specialSearch">Search products</label><input id="specialSearch" placeholder="Product name or category" oninput="renderSpecialPrices()"><label for="specialCategory">Filter by category</label><select id="specialCategory" onchange="renderSpecialPrices()"><option value="">All categories</option></select><p>Open a category to view its products and pictures.</p><p id="specialMessage" role="status"></p><div id="specialList"></div></div></section><section id="customersSection" class="dashboard-section"><div class="card"><h2>Create Customer Login Account</h2><p>Create an approved website login for a customer whose email you have verified.</p><form id="createLoginForm"><label>Customer email</label><input id="customerLoginEmail" type="email" autocomplete="off" required><label>Initial password (at least 12 characters)</label><input id="customerLoginPassword" type="password" minlength="12" autocomplete="new-password" required><button class="primary" type="submit">Create Customer Account</button></form><p id="createLoginMessage" role="status"></p></div><div class="card"><h2>Create Customer</h2><form id="customerForm"><label>Business name *</label><input name="company_name" required><label>Contact name</label><input name="customer_name"><label>Phone *</label><input name="phone" type="tel" required><label>Email (optional, not a login)</label><input name="order_email" type="email"><h2>U.S. delivery address</h2><label>Country</label><input value="United States" disabled><label>Street address *</label><input name="address_line1" required><label>Suite, unit, floor</label><input name="address_line2"><label>City *</label><input name="city" required><label>State *</label><select name="state" id="usStates" required></select><label>ZIP code *</label><input name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required><button class="primary">Save Customer</button></form><p id="customerMessage" role="status"></p></div><div class="card"><h2>Customers</h2><input id="customerSearch" placeholder="Search business or phone" oninput="renderCustomers()"><div id="customerList"></div></div></section>
       <section id="createSection" class="dashboard-section"><div class="card"><h2>Create Order</h2><label>Customer</label><select id="orderCustomer" onchange="showDelivery()"></select><p id="delivery"></p><h3>Browse categories</h3><div id="orderCategories" class="order-categories" aria-label="Product categories"></div><label for="orderProductSearch">Search products</label><input id="orderProductSearch" placeholder="Search by product name or category" oninput="renderOrderProducts()"><p id="catalogStatus" role="status"></p><div id="orderCatalog" class="order-catalog"></div><h3>Your order</h3><div id="cart"></div><h3 id="cartTotal">Total: $0.00</h3><button class="primary" id="submitOrder" onclick="placeOrder()">Place Order</button><p id="orderMessage" role="status"></p></div></section>
       <section
         id="ordersSection"
@@ -617,7 +618,7 @@
 
       document.getElementById("orders").innerHTML = "";
       document.getElementById("products").innerHTML = "";
-      el("profitResults").replaceChildren(); clearForm(); profitRequest++; specialRequest++; specialProducts=[]; specialPrices.clear(); el("specialCustomer").replaceChildren(); el("specialList").replaceChildren(); el("specialMessage").textContent="";
+      el("profitResults").replaceChildren(); clearForm(); profitRequest++; specialRequest++; specialProducts=[]; specialPrices.clear(); specialReady=false; el("specialCustomer").replaceChildren(); el("specialList").replaceChildren(); el("specialMessage").textContent="";
     }
 
     async function showAdmin() {
@@ -1414,37 +1415,56 @@ async function placeOrder(){if(!el('orderCustomer').value||!cart.length){el('ord
       root.innerHTML=`<h3>Delivered sales (item totals): ${formatMoney(revenue)}</h3><p>Recorded cost: ${formatMoney(cost)}</p><h2>Gross profit: ${complete?formatMoney(knownRevenue-cost):'Incomplete'}</h2><p>Profit on costed items: ${formatMoney(knownRevenue-cost)}</p><p>Margin: ${complete&&revenue>0?((revenue-cost)/revenue*100).toFixed(1)+'%':'Unavailable'}</p><p>Delivered orders: ${delivered.size} | Other orders: ${pending}</p><p>Items missing costs: ${missing} | Delivered orders without items: ${noItems}</p><h3>Product-wise profit</h3>${table(groups)}<h3>Order-wise profit</h3>${table(byOrder)}`;
     }catch(err){if(req===profitRequest)root.textContent='Unable to load profit: '+err.message;}}
 
-let specialRequest=0,specialProducts=[],specialPrices=new Map();
+let specialRequest=0,specialProducts=[],specialPrices=new Map(),specialReady=false;
+const specialCompare=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base',numeric:true});
+const specialOpen=new Set();
 async function loadSpecialCustomers(){
  const req=++specialRequest, sel=el('specialCustomer'), old=sel.value;
- sel.replaceChildren(new Option('Loading accounts…','')); el('specialList').replaceChildren(); specialProducts=[]; specialPrices.clear();
+ sel.replaceChildren(new Option('Loading accounts…','')); el('specialList').replaceChildren(); specialProducts=[]; specialPrices.clear(); specialReady=false;
  try{
-  const [accounts,products]=await Promise.all([readPages('gans_customer_access','*','user_id'),readPages('products','id,name,category,price','id')]);
+  const [accounts,products]=await Promise.all([readPages('gans_customer_access','*','user_id'),readPages('products','id,name,category,price,image_url','id')]);
   if(req!==specialRequest)return;
-  specialProducts=products; sel.replaceChildren(new Option('Select customer login',''));
+  specialProducts=products;
+  const filter=el('specialCategory'), previous=filter.value;
+  filter.replaceChildren(new Option('All categories',''));
+  [...new Set(products.map(catalogCategory))].sort(specialCompare).forEach(c=>filter.add(new Option(c,c)));
+  if([...filter.options].some(o=>o.value===previous))filter.value=previous;
+  sel.replaceChildren(new Option('Select customer login',''));
   accounts.sort((a,b)=>String(a.email||a.user_id).localeCompare(String(b.email||b.user_id))).forEach(a=>sel.add(new Option((a.email||a.user_id)+' — '+(a.status||''),a.user_id)));
   if(accounts.some(a=>a.user_id===old))sel.value=old;
   await loadSpecialPrices();
  }catch(e){if(req===specialRequest)el('specialMessage').textContent='Unable to load accounts: '+e.message;}
 }
 async function loadSpecialPrices(){
- const req=++specialRequest, uid=el('specialCustomer').value; specialPrices.clear(); el('specialList').replaceChildren();
+ const req=++specialRequest, uid=el('specialCustomer').value; specialPrices.clear(); specialReady=false; el('specialList').replaceChildren();
  if(!uid){el('specialMessage').textContent='Select a customer login.';return;}
  el('specialMessage').textContent='Loading prices…';
  try{for(let offset=0;;offset+=200){const {data,error}=await supabaseClient.from('gans_customer_prices').select('product_id,special_price').eq('user_id',uid).order('product_id').range(offset,offset+199);if(error)throw error;if(req!==specialRequest)return;data.forEach(x=>specialPrices.set(String(x.product_id),x.special_price));if(data.length<200)break;}
- el('specialMessage').textContent='Ready. Search or select a product below.';renderSpecialPrices();}catch(e){if(req===specialRequest)el('specialMessage').textContent=e.message;}
+ specialReady=true; el('specialMessage').textContent='Ready. Search or select a product below.';renderSpecialPrices();}catch(e){if(req===specialRequest)el('specialMessage').textContent=e.message;}
 }
 function renderSpecialPrices(){
- const root=el('specialList'),uid=el('specialCustomer').value;root.replaceChildren();if(!uid||el('specialMessage').textContent==='Loading prices…')return;
+ const root=el('specialList'),uid=el('specialCustomer').value;root.replaceChildren();if(!uid||!specialReady)return;
  const q=el('specialSearch').value.trim().toLowerCase();
- specialProducts.filter(p=>[p.name,p.category].join(' ').toLowerCase().includes(q)).forEach(p=>{
- const key=String(p.id),row=document.createElement('div');row.className='product';
- const title=document.createElement('p');title.textContent=p.name+' | '+(p.category||'')+' | Regular: '+formatMoney(p.price);
+ const category=el('specialCategory').value, groups=new Map();
+ for(const p of specialProducts){const c=catalogCategory(p);if((category&&c!==category)||![p.name,c].join(' ').toLowerCase().includes(q))continue;if(!groups.has(c))groups.set(c,[]);groups.get(c).push(p);}
+ if(!groups.size){root.textContent='No matching products.';return;}
+ for(const c of [...groups.keys()].sort(specialCompare)){
+ const section=document.createElement('details');section.className='product-category';section.open=Boolean(q||category||specialOpen.has(c));
+ const heading=document.createElement('summary');heading.textContent=c+' ('+groups.get(c).length+')';section.append(heading);root.append(section);
+ section.addEventListener('toggle',()=>{if(!q&&!category){if(section.open)specialOpen.add(c);else specialOpen.delete(c);}});
+ groups.get(c).sort((a,b)=>specialCompare(a.name,b.name)).forEach(p=>{
+ const key=String(p.id),row=document.createElement('div');row.className='product special-product';
+ const title=document.createElement('p');title.textContent=p.name+' | Regular: '+(p.price==null?'Price pending':formatMoney(p.price));
  const input=document.createElement('input');input.type='number';input.min='0';input.step='0.01';input.placeholder='Special price';input.value=specialPrices.get(key)??'';input.setAttribute('aria-label','Special price for '+p.name);
  const save=document.createElement('button'),remove=document.createElement('button');save.textContent='Save special price';remove.textContent='Remove special price';remove.disabled=!specialPrices.has(key);
  async function change(del){if(uid!==el('specialCustomer').value)return;if(!del&&(input.value.trim()===''||!input.checkValidity()||!Number.isFinite(Number(input.value)))){el('specialMessage').textContent='Enter a valid nonnegative price.';return;}save.disabled=remove.disabled=true;try{const result=del?await supabaseClient.from('gans_customer_prices').delete().eq('user_id',uid).eq('product_id',p.id):await supabaseClient.from('gans_customer_prices').upsert({user_id:uid,product_id:p.id,special_price:Number(input.value)},{onConflict:'user_id,product_id'});if(result.error)throw result.error;if(uid!==el('specialCustomer').value)return;await loadSpecialPrices();el('specialMessage').textContent=del?'Special price removed.':'Special price saved.';}catch(e){el('specialMessage').textContent=e.message;}finally{save.disabled=false;remove.disabled=!specialPrices.has(key);}}
- save.onclick=()=>change(false);remove.onclick=()=>change(true);row.append(title,input,save,remove);root.append(row);
+ save.onclick=()=>change(false);remove.onclick=()=>change(true);
+ const fallback=()=>{const d=document.createElement('div');d.className='catalog-placeholder';d.textContent='No photo available';return d;};
+ let url;try{url=new URL(p.image_url);if(!['https:','http:'].includes(url.protocol))url=null;}catch{}
+ if(url){const img=document.createElement('img');img.loading='lazy';img.alt=p.name||'Product';img.onerror=()=>img.replaceWith(fallback());img.src=url.href;row.append(img);}else row.append(fallback());
+ const info=document.createElement('div');const actions=document.createElement('div');actions.className='actions';actions.append(save,remove);info.append(title,input,actions);row.append(info);section.append(row);
  });
+ }
 }
 
     checkLogin();
