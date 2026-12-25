@@ -408,10 +408,10 @@
           >
             Products
           </button>
-        <button id="customersTab" class="dashboard-tab" onclick="showAdminSection('customers')">Manage Customers</button><button id="createTab" class="dashboard-tab" onclick="showAdminSection('create')">Create Order</button></div>
+        <button id="specialTab" class="dashboard-tab" onclick="showAdminSection('special')">Special Customer Pricing</button><button id="customersTab" class="dashboard-tab" onclick="showAdminSection('customers')">Manage Customers</button><button id="createTab" class="dashboard-tab" onclick="showAdminSection('create')">Create Order</button></div>
       </section>
       <section id="profitSection" class="dashboard-section"><div class="card"><h2>Profit &amp; Sales</h2><p>Delivered orders, grouped by order date (New York time). Gross profit excludes overhead and taxes.</p><label>Period</label><select id="profitPeriod" onchange="loadProfit()"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom dates</option></select><label>From</label><input type="date" id="profitFrom" onchange="loadProfit()"><label>To</label><input type="date" id="profitTo" onchange="loadProfit()"><button class="primary" onclick="loadProfit()">Refresh</button><div id="profitResults" role="status"></div></div></section>
-      <section id="customersSection" class="dashboard-section"><div class="card"><h2>Create Customer Login Account</h2><p>Create an approved website login for a customer whose email you have verified.</p><form id="createLoginForm"><label>Customer email</label><input id="customerLoginEmail" type="email" autocomplete="off" required><label>Initial password (at least 12 characters)</label><input id="customerLoginPassword" type="password" minlength="12" autocomplete="new-password" required><button class="primary" type="submit">Create Customer Account</button></form><p id="createLoginMessage" role="status"></p></div><div class="card"><h2>Create Customer</h2><form id="customerForm"><label>Business name *</label><input name="company_name" required><label>Contact name</label><input name="customer_name"><label>Phone *</label><input name="phone" type="tel" required><label>Email (optional, not a login)</label><input name="order_email" type="email"><h2>U.S. delivery address</h2><label>Country</label><input value="United States" disabled><label>Street address *</label><input name="address_line1" required><label>Suite, unit, floor</label><input name="address_line2"><label>City *</label><input name="city" required><label>State *</label><select name="state" id="usStates" required></select><label>ZIP code *</label><input name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required><button class="primary">Save Customer</button></form><p id="customerMessage" role="status"></p></div><div class="card"><h2>Customers</h2><input id="customerSearch" placeholder="Search business or phone" oninput="renderCustomers()"><div id="customerList"></div></div></section>
+      <section id="specialSection" class="dashboard-section"><div class="card"><h2>Special Customer Pricing</h2><p>Prices apply only to the selected website login. Minimum order: $200. Removing a special price restores the regular price.</p><label for="specialCustomer">Customer login</label><select id="specialCustomer" onchange="loadSpecialPrices()"></select><button type="button" onclick="loadSpecialCustomers()">Refresh accounts</button><label for="specialSearch">Search products</label><input id="specialSearch" placeholder="Product name or category" oninput="renderSpecialPrices()"><p id="specialMessage" role="status"></p><div id="specialList"></div></div></section><section id="customersSection" class="dashboard-section"><div class="card"><h2>Create Customer Login Account</h2><p>Create an approved website login for a customer whose email you have verified.</p><form id="createLoginForm"><label>Customer email</label><input id="customerLoginEmail" type="email" autocomplete="off" required><label>Initial password (at least 12 characters)</label><input id="customerLoginPassword" type="password" minlength="12" autocomplete="new-password" required><button class="primary" type="submit">Create Customer Account</button></form><p id="createLoginMessage" role="status"></p></div><div class="card"><h2>Create Customer</h2><form id="customerForm"><label>Business name *</label><input name="company_name" required><label>Contact name</label><input name="customer_name"><label>Phone *</label><input name="phone" type="tel" required><label>Email (optional, not a login)</label><input name="order_email" type="email"><h2>U.S. delivery address</h2><label>Country</label><input value="United States" disabled><label>Street address *</label><input name="address_line1" required><label>Suite, unit, floor</label><input name="address_line2"><label>City *</label><input name="city" required><label>State *</label><select name="state" id="usStates" required></select><label>ZIP code *</label><input name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required><button class="primary">Save Customer</button></form><p id="customerMessage" role="status"></p></div><div class="card"><h2>Customers</h2><input id="customerSearch" placeholder="Search business or phone" oninput="renderCustomers()"><div id="customerList"></div></div></section>
       <section id="createSection" class="dashboard-section"><div class="card"><h2>Create Order</h2><label>Customer</label><select id="orderCustomer" onchange="showDelivery()"></select><p id="delivery"></p><h3>Browse categories</h3><div id="orderCategories" class="order-categories" aria-label="Product categories"></div><label for="orderProductSearch">Search products</label><input id="orderProductSearch" placeholder="Search by product name or category" oninput="renderOrderProducts()"><p id="catalogStatus" role="status"></p><div id="orderCatalog" class="order-catalog"></div><h3>Your order</h3><div id="cart"></div><h3 id="cartTotal">Total: $0.00</h3><button class="primary" id="submitOrder" onclick="placeOrder()">Place Order</button><p id="orderMessage" role="status"></p></div></section>
       <section
         id="ordersSection"
@@ -617,7 +617,7 @@
 
       document.getElementById("orders").innerHTML = "";
       document.getElementById("products").innerHTML = "";
-      el("profitResults").replaceChildren(); clearForm(); profitRequest++;
+      el("profitResults").replaceChildren(); clearForm(); profitRequest++; specialRequest++; specialProducts=[]; specialPrices.clear(); el("specialCustomer").replaceChildren(); el("specialList").replaceChildren(); el("specialMessage").textContent="";
     }
 
     async function showAdmin() {
@@ -636,13 +636,14 @@
     }
 
     function showAdminSection(section) {
-      for(const name of ['orders','products','customers','create','profit']) {
+      for(const name of ['orders','products','customers','create','profit','special']) {
         document.getElementById(name+'Section').classList.toggle('active',name===section);
         document.getElementById(name+'Tab').classList.toggle('active',name===section);
       }
       if(section==='customers'||section==='create') loadCustomers();
       if(section==='create') loadOrderProducts();
       if(section==='profit') loadProfit();
+      if(section==='special') loadSpecialCustomers();
     }
     async function fetchAllOrders() {
       const allOrders = [];
@@ -1412,6 +1413,40 @@ async function placeOrder(){if(!el('orderCustomer').value||!cart.length){el('ord
       const noItems=delivered.size-byOrder.size;const complete=!missing&&!noItems;const pending=selected.length-delivered.size;const table=(map)=>'<table class="order-items"><thead><tr><th>Name</th><th>Sales</th><th>Known cost</th><th>Gross profit</th></tr></thead><tbody>'+Array.from(map.values()).map(g=>`<tr><td>${escapeHtml(g.name)}</td><td>${formatMoney(g.revenue)}</td><td>${formatMoney(g.cost)}</td><td>${g.missing?'Incomplete':formatMoney(g.profit)}</td></tr>`).join('')+'</tbody></table>';
       root.innerHTML=`<h3>Delivered sales (item totals): ${formatMoney(revenue)}</h3><p>Recorded cost: ${formatMoney(cost)}</p><h2>Gross profit: ${complete?formatMoney(knownRevenue-cost):'Incomplete'}</h2><p>Profit on costed items: ${formatMoney(knownRevenue-cost)}</p><p>Margin: ${complete&&revenue>0?((revenue-cost)/revenue*100).toFixed(1)+'%':'Unavailable'}</p><p>Delivered orders: ${delivered.size} | Other orders: ${pending}</p><p>Items missing costs: ${missing} | Delivered orders without items: ${noItems}</p><h3>Product-wise profit</h3>${table(groups)}<h3>Order-wise profit</h3>${table(byOrder)}`;
     }catch(err){if(req===profitRequest)root.textContent='Unable to load profit: '+err.message;}}
+
+let specialRequest=0,specialProducts=[],specialPrices=new Map();
+async function loadSpecialCustomers(){
+ const req=++specialRequest, sel=el('specialCustomer'), old=sel.value;
+ sel.replaceChildren(new Option('Loading accounts…','')); el('specialList').replaceChildren(); specialProducts=[]; specialPrices.clear();
+ try{
+  const [accounts,products]=await Promise.all([readPages('gans_customer_access','*','user_id'),readPages('products','id,name,category,price','id')]);
+  if(req!==specialRequest)return;
+  specialProducts=products; sel.replaceChildren(new Option('Select customer login',''));
+  accounts.sort((a,b)=>String(a.email||a.user_id).localeCompare(String(b.email||b.user_id))).forEach(a=>sel.add(new Option((a.email||a.user_id)+' — '+(a.status||''),a.user_id)));
+  if(accounts.some(a=>a.user_id===old))sel.value=old;
+  await loadSpecialPrices();
+ }catch(e){if(req===specialRequest)el('specialMessage').textContent='Unable to load accounts: '+e.message;}
+}
+async function loadSpecialPrices(){
+ const req=++specialRequest, uid=el('specialCustomer').value; specialPrices.clear(); el('specialList').replaceChildren();
+ if(!uid){el('specialMessage').textContent='Select a customer login.';return;}
+ el('specialMessage').textContent='Loading prices…';
+ try{for(let offset=0;;offset+=200){const {data,error}=await supabaseClient.from('gans_customer_prices').select('product_id,special_price').eq('user_id',uid).order('product_id').range(offset,offset+199);if(error)throw error;if(req!==specialRequest)return;data.forEach(x=>specialPrices.set(String(x.product_id),x.special_price));if(data.length<200)break;}
+ el('specialMessage').textContent='Ready. Search or select a product below.';renderSpecialPrices();}catch(e){if(req===specialRequest)el('specialMessage').textContent=e.message;}
+}
+function renderSpecialPrices(){
+ const root=el('specialList'),uid=el('specialCustomer').value;root.replaceChildren();if(!uid||el('specialMessage').textContent==='Loading prices…')return;
+ const q=el('specialSearch').value.trim().toLowerCase();
+ specialProducts.filter(p=>[p.name,p.category].join(' ').toLowerCase().includes(q)).forEach(p=>{
+ const key=String(p.id),row=document.createElement('div');row.className='product';
+ const title=document.createElement('p');title.textContent=p.name+' | '+(p.category||'')+' | Regular: '+formatMoney(p.price);
+ const input=document.createElement('input');input.type='number';input.min='0';input.step='0.01';input.placeholder='Special price';input.value=specialPrices.get(key)??'';input.setAttribute('aria-label','Special price for '+p.name);
+ const save=document.createElement('button'),remove=document.createElement('button');save.textContent='Save special price';remove.textContent='Remove special price';remove.disabled=!specialPrices.has(key);
+ async function change(del){if(uid!==el('specialCustomer').value)return;if(!del&&(input.value.trim()===''||!input.checkValidity()||!Number.isFinite(Number(input.value)))){el('specialMessage').textContent='Enter a valid nonnegative price.';return;}save.disabled=remove.disabled=true;try{const result=del?await supabaseClient.from('gans_customer_prices').delete().eq('user_id',uid).eq('product_id',p.id):await supabaseClient.from('gans_customer_prices').upsert({user_id:uid,product_id:p.id,special_price:Number(input.value)},{onConflict:'user_id,product_id'});if(result.error)throw result.error;if(uid!==el('specialCustomer').value)return;await loadSpecialPrices();el('specialMessage').textContent=del?'Special price removed.':'Special price saved.';}catch(e){el('specialMessage').textContent=e.message;}finally{save.disabled=false;remove.disabled=!specialPrices.has(key);}}
+ save.onclick=()=>change(false);remove.onclick=()=>change(true);row.append(title,input,save,remove);root.append(row);
+ });
+}
+
     checkLogin();
 
 document.getElementById('createLoginForm').addEventListener('submit', async function(e) {
