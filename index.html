@@ -459,9 +459,11 @@ const defaultProducts=[
 {name:"Gums",category:"Candy & Snacks",price:0,moq:"",desc:"Wholesale gum selection.",photo:"",stock_status:"Low Stock"},
 {name:"Chocolates",category:"Candy & Snacks",price:0,moq:"",desc:"Wholesale chocolate selection.",photo:"",stock_status:"Out of Stock"}
 ];
-let products=JSON.parse(localStorage.getItem("gans_products")||"null")||defaultProducts;
+let products=defaultProducts;
+let pricingReady=false;
 let editing=-1, activeCat="", mobileCategoriesOpen=false, productSearchQuery="";
-let cart=JSON.parse(localStorage.getItem("gans_cart")||"[]");
+let cart=[]; // Do not persist customer-specific prices on shared browsers.
+localStorage.removeItem("gans_cart");
 function money(v){return Number(v)>0?"$"+Number(v).toFixed(2):"Contact"}
 function normalizeStockStatus(value){const status=String(value||"In Stock").trim().toLowerCase();if(status==="out of stock")return "Out of Stock";if(status==="low stock"||status==="low in stock")return "Low in Stock";return "In Stock"}
 function categoryIcon(category){const c=String(category).toLowerCase();if(c.includes("deodor"))return "✦";if(c.includes("incense")||c.includes("spray"))return "✨";if(c.includes("condom"))return "♡";if(c.includes("car")||c.includes("fresh"))return "🚗";if(c.includes("energy"))return "⚡";if(c.includes("batter"))return "🔋";if(c.includes("paper")||c.includes("smoking"))return "📜";if(c.includes("lighter"))return "🔥";if(c.includes("apparel"))return "👕";if(c.includes("candy")||c.includes("snack"))return "🍬";return "◇"}
@@ -570,14 +572,15 @@ function openProduct(i){
 }
 function closeProduct(){document.getElementById("productModal").classList.remove("open")}
 function closeProductFromBackdrop(event){if(event.target.id==="productModal")closeProduct()}
-function saveCart(){localStorage.setItem("gans_cart",JSON.stringify(cart));renderCart()}
+function saveCart(){renderCart()}
 function addToCart(i){
  const p=products[i];
  if(normalizeStockStatus(p?.stock_status)==="Out of Stock"){alert("This product is currently out of stock.");return}
  if(!p||Number(p.price)<=0){alert("Please request pricing for this product before adding it to the cart.");return}
- const key=(p.name||"")+"|"+(p.category||"");
+ if(!pricingReady || !p.id){alert("Please wait for current prices to load.");return}
+ const key=String(p.id);
  const existing=cart.find(item=>item.key===key);
- if(existing)existing.qty+=1;else cart.push({key,name:p.name,category:p.category,price:Number(p.price),photo:p.photo||"",qty:1});
+ if(existing)existing.qty+=1;else cart.push({key,product_id:p.id,name:p.name,category:p.category,price:Number(p.price),photo:p.photo||"",qty:1});
  saveCart();
  closeProduct();
  openCart();
@@ -596,12 +599,13 @@ function renderCart(){
  const message=document.getElementById("minimumMessage");
  message.textContent=remaining>0?`Add $${remaining.toFixed(2)} more to reach the $200 minimum order.`:"Minimum order reached — ready to checkout.";
  message.className="minimum-message"+(remaining===0?" ready":"");
- document.getElementById("checkoutButton").disabled=total<200;
+ document.getElementById("checkoutButton").disabled=!pricingReady||total<200;
 }
 function openCart(){renderCart();document.getElementById("cartModal").classList.add("open")}
 function closeCart(){document.getElementById("cartModal").classList.remove("open")}
 function closeCartFromBackdrop(event){if(event.target.id==="cartModal")closeCart()}
 async function checkoutCart(){
+ if(!pricingReady){alert("Prices are loading. Please try again.");return}
  const total=cartTotal();
  if(total<200){alert("The minimum wholesale order is $200 USD.");return}
  const {data:{session}}=await authClient.auth.getSession();
@@ -620,6 +624,7 @@ function closeBusinessCheckoutFromBackdrop(event){if(event.target.id==="business
 function backToCart(){closeBusinessCheckout();openCart()}
 async function confirmBusinessOrder(event){
  event.preventDefault();
+ if(!pricingReady){alert("Prices are loading. Please try again.");return}
  const total=cartTotal();
  const errorBox=document.getElementById("checkoutFormError");
  const button=document.getElementById("confirmOrderButton");
@@ -641,17 +646,15 @@ async function confirmBusinessOrder(event){
    zip_code:document.getElementById("checkoutZip").value.trim()
  };
  button.disabled=true;button.textContent="Submitting request…";
- const {data:order,error:orderError}=await authClient.from("orders").insert(details).select("id").single();
+ const items=cart.map(item=>({product_id:item.product_id,quantity:item.qty}));
+ const {data:orderId,error:orderError}=await authClient.rpc("gans_customer_checkout",{details,items});
  if(orderError){button.disabled=false;button.textContent="Submit order request";errorBox.textContent="Order could not be saved: "+orderError.message;errorBox.classList.add("show");return}
- const items=cart.map(item=>({order_id:order.id,product_name:item.name,quantity:item.qty,unit_price:item.price}));
- const {error:itemsError}=await authClient.from("order_items").insert(items);
- if(itemsError){button.disabled=false;button.textContent="Submit order request";errorBox.textContent="The order was created, but its items could not be saved: "+itemsError.message;errorBox.classList.add("show");return}
  cart=[];
  saveCart();
  closeBusinessCheckout();
  document.getElementById("businessCheckoutForm").reset();
  button.disabled=false;button.textContent="Submit order request";
- alert("Order request "+order.id.slice(0,8).toUpperCase()+" was received. This is not yet a confirmed purchase. Gans Merchandise will contact you manually within 24 hours by phone, WhatsApp, or email with availability, shipping and payment details.");
+ alert("Order request "+String(orderId).slice(0,8).toUpperCase()+" was received. This is not yet a confirmed purchase. Gans Merchandise will contact you manually within 24 hours by phone, WhatsApp, or email with availability, shipping and payment details.");
 }
 async function openOrders(){
  document.getElementById("ordersModal").classList.add("open");
@@ -662,7 +665,7 @@ async function openOrders(){
  if(error){list.className="orders-empty";list.textContent="Could not load orders: "+error.message;return}
  if(!data.length){list.className="orders-empty";list.textContent="You have not placed any orders yet.";return}
  list.className="";
- list.innerHTML=data.map(order=>`<article class="order-card"><div class="order-head"><div><div class="order-number">Order #${escapeHtml(order.id.slice(0,8).toUpperCase())}</div><div class="order-date">${new Date(order.created_at).toLocaleString()}</div></div><div><span class="order-status" data-status="${escapeHtml(String(order.status||"Pending").trim().toLowerCase())}">${escapeHtml(order.status||"Pending")}</span> <span class="order-total">$${Number(order.total).toFixed(2)}</span></div></div><ul class="order-items">${(order.order_items||[]).map(item=>`<li>${escapeHtml(item.product_name)} — ${item.quantity} ${item.quantity===1?"box":"boxes"} × $${Number(item.unit_price).toFixed(2)}</li>`).join("")}</ul><p class="order-contact-note">The Gans Merchandise team will contact you within 24 hours with payment options and details.</p></article>`).join("");
+ list.innerHTML=data.map(order=>`<article class="order-card"><div class="order-head"><div><div class="order-number">Order #${escapeHtml(String(orderId).slice(0,8).toUpperCase())}</div><div class="order-date">${new Date(order.created_at).toLocaleString()}</div></div><div><span class="order-status" data-status="${escapeHtml(String(order.status||"Pending").trim().toLowerCase())}">${escapeHtml(order.status||"Pending")}</span> <span class="order-total">$${Number(order.total).toFixed(2)}</span></div></div><ul class="order-items">${(order.order_items||[]).map(item=>`<li>${escapeHtml(item.product_name)} — ${item.quantity} ${item.quantity===1?"box":"boxes"} × $${Number(item.unit_price).toFixed(2)}</li>`).join("")}</ul><p class="order-contact-note">The Gans Merchandise team will contact you within 24 hours with payment options and details.</p></article>`).join("");
 }
 function closeOrders(){document.getElementById("ordersModal").classList.remove("open")}
 function closeOrdersFromBackdrop(event){if(event.target.id==="ordersModal")closeOrders()}
@@ -762,37 +765,38 @@ function updateAccountUI(session) {
   document.getElementById("ordersButton").style.display = signedIn ? "flex" : "none";
   document.getElementById("signOutButton").style.display = signedIn ? "flex" : "none";
 }
-authClient.auth.getSession().then(({ data }) => updateAccountUI(data.session));
-authClient.auth.onAuthStateChange((_event, session) => updateAccountUI(session));
-async function loadSupabaseProducts() {
+let pricingGeneration=0;
+let currentPricingUser;
+async function loadSupabaseProducts(session) {
+  const generation=++pricingGeneration;
+  const user=session?.user?.id||null;
+  if(currentPricingUser!==user){cart=[];closeProduct();closeBusinessCheckout();}
+  currentPricingUser=user;
+  pricingReady=false;
+  products=[];render();renderCart();
   try {
-    const response = await fetch(
-      SUPABASE_URL + "/rest/v1/products?select=*&order=created_at.desc",
-      {
-        headers: {
-          apikey: SUPABASE_KEY
-        }
-      }
-    );
-    if (!response.ok) {
-      throw new Error("Could not load products");
+    const response=await fetch(SUPABASE_URL+"/rest/v1/products?select=*&order=created_at.desc",{headers:{apikey:SUPABASE_KEY}});
+    if(!response.ok)throw new Error("Could not load products");
+    const data=await response.json();
+    let special=new Map();
+    if(user){
+      const result=await authClient.rpc("gans_get_my_prices");
+      if(result.error)throw result.error;
+      special=new Map((result.data||[]).map(p=>[String(p.product_id),Number(p.special_price)]));
     }
-    const data = await response.json();
-    products = data.map(p => ({
-      name: p.name || "",
-      category: p.category || "",
-      price: p.price || 0,
-      desc: p.description || "",
-      photo: p.image_url || "",
-      moq: "",
-      stock_status: p.stock_status || "In Stock"
-    }));
-    render();
-  } catch (error) {
-    console.error("Supabase error:", error);
-  }
+    if(generation!==pricingGeneration)return;
+    products=data.map(p=>({id:p.id,name:p.name||"",category:p.category||"",price:special.has(String(p.id))?special.get(String(p.id)):Number(p.price||0),desc:p.description||"",photo:p.image_url||"",moq:"",stock_status:p.stock_status||"In Stock"}));
+    cart=cart.flatMap(item=>{const p=products.find(p=>String(p.id)===String(item.product_id));return p&&Number(p.price)>0?[{...item,price:p.price}]:[]});
+    pricingReady=true;render();renderCart();
+  }catch(error){if(generation!==pricingGeneration)return;console.error(error);alert("Could not load current prices. Please refresh the page.");}
 }
-loadSupabaseProducts();
+authClient.auth.onAuthStateChange((_event,session)=>{
+  updateAccountUI(session);
+  if(currentPricingUser!==(session?.user?.id||null)){
+    pricingReady=false;products=[];cart=[];closeProduct();closeBusinessCheckout();render();renderCart();
+  }
+  setTimeout(()=>loadSupabaseProducts(session),0);
+});
 </script>
 </body>
 </html>
