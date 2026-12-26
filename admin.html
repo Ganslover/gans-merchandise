@@ -671,7 +671,7 @@
           <h2>Products</h2>
           <h3>Browse categories</h3><div id="orderCategories" class="order-categories" aria-label="Product categories"></div>
           <div class="field"><label for="orderProductSearch">Search products</label><input id="orderProductSearch" placeholder="Search by product name or category" oninput="renderOrderProducts()"></div>
-          <p id="catalogStatus" role="status"></p><div id="orderCatalog" class="order-catalog"></div>
+          <p id="catalogStatus" role="status"></p><button type="button" id="retryOrderCatalog" class="secondary-btn" onclick="loadOrderProducts()" hidden>Retry loading products</button><div id="orderCatalog" class="order-catalog"></div>
         </div>
         <div class="card">
           <h2>Your order</h2>
@@ -875,7 +875,7 @@
 
     async function logout() {
       await supabaseClient.auth.signOut({ scope: "local" });
-      customers=[]; loginAccounts=[]; customersReady=false; customerRequest++; orderPriceRequest++; orderPriceReady=false; activeOrderCustomer=''; activeOrderLogin=null; orderSpecialPrices.clear(); editingCustomer=null; el('orderPricingStatus').textContent=''; el('orderCustomerSearch').value=''; el('orderCustomerCount').textContent=''; orderProducts=[]; catalogReady=false; cart=[]; catalogRequest++; selectedOrderCategory=null; el("orderProductSearch").value=""; el("orderCategories").replaceChildren(); el("orderCatalog").replaceChildren(); el("catalogStatus").textContent=""; renderCustomers(); renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset(); document.getElementById("createLoginForm").reset(); document.getElementById("createLoginMessage").textContent="";
+      customers=[]; loginAccounts=[]; customersReady=false; customerRequest++; orderPriceRequest++; orderPriceReady=false; activeOrderCustomer=''; activeOrderLogin=null; orderSpecialPrices.clear(); editingCustomer=null; el('orderPricingStatus').textContent=''; el('orderCustomerSearch').value=''; el('orderCustomerCount').textContent=''; orderProducts=[]; catalogReady=false; catalogLoadError=''; cart=[]; catalogRequest++; selectedOrderCategory=null; el("orderProductSearch").value=""; el("orderCategories").replaceChildren(); el("orderCatalog").replaceChildren(); el("catalogStatus").textContent=""; renderCustomers(); renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset(); document.getElementById("createLoginForm").reset(); document.getElementById("createLoginMessage").textContent="";
 
       document.getElementById("adminArea").style.display =
         "none";
@@ -1877,12 +1877,13 @@ function repriceCart(){
   cart=cart.filter(x=>{const p=orderProducts.find(p=>p.id===x.product_id);if(!p||!validPrice(priceFor(p)))return false;x.price=Number(priceFor(p));return true;});
 }
 let selectedOrderCategory = null;
-let catalogRequest = 0, catalogReady = false;
+let catalogRequest = 0, catalogReady = false, catalogLoadError = '';
 const catalogCategory = p => String(p.category || '').trim() || 'Uncategorized';
 async function loadOrderProducts(){
+  if(submittingOrder)return;
   const request = ++catalogRequest;
-  catalogReady=false;orderProducts=[];renderCart();
-  el('catalogStatus').textContent='Loading products...';
+  catalogReady=false;catalogLoadError='';orderProducts=[];renderCart();
+  el('catalogStatus').textContent='Loading products...';el('retryOrderCatalog').hidden=true;
   el('orderCatalog').replaceChildren(); el('orderCategories').replaceChildren();
   try {
     const rows=[];
@@ -1892,10 +1893,10 @@ async function loadOrderProducts(){
       rows.push(...data); if(data.length<200)break;
     }
     if(request!==catalogRequest)return;
-    orderProducts=rows;catalogReady=true;
+    orderProducts=rows;catalogReady=true;catalogLoadError='';
     if(selectedOrderCategory!==null && selectedOrderCategory!=='' && !rows.some(p=>catalogCategory(p)===selectedOrderCategory))selectedOrderCategory=null;
     repriceCart();renderOrderCategories();renderOrderProducts();renderCart();
-  }catch(err){if(request===catalogRequest)el('catalogStatus').textContent='Could not load products: '+err.message;}
+  }catch(err){if(request===catalogRequest){catalogLoadError=err.message||'Unknown error';renderOrderProducts();}}
 }
 function renderOrderCategories(){
   const counts=new Map();for(const p of orderProducts){const c=catalogCategory(p);counts.set(c,(counts.get(c)||0)+1);}
@@ -1903,35 +1904,46 @@ function renderOrderCategories(){
   for(const c of ['',...Array.from(counts.keys()).sort((a,b)=>a.localeCompare(b))]){
     const btn=document.createElement('button');btn.type='button';btn.textContent=(c||'All categories')+' ('+(c?counts.get(c):orderProducts.length)+')';
     btn.classList.toggle('active',selectedOrderCategory===c);btn.setAttribute('aria-pressed',String(selectedOrderCategory===c));
-    btn.onclick=()=>{selectedOrderCategory=c;renderOrderCategories();renderOrderProducts();};root.append(btn);
+    btn.onclick=()=>{selectedOrderCategory=c;el('orderProductSearch').value='';renderOrderCategories();renderOrderProducts();};root.append(btn);
   }root.scrollTop=scroll;
+}
+function orderCustomerPricesReady(){
+  return customersReady&&orderPriceReady&&Boolean(activeOrderCustomer)&&activeOrderCustomer===el('orderCustomer').value;
 }
 function renderOrderProducts(){
   const q=el('orderProductSearch').value.trim().toLowerCase(),root=el('orderCatalog');root.replaceChildren();
-  if(!orderPriceReady||!catalogReady){el('catalogStatus').textContent='Select a customer and wait for pricing to load.';return;}
-  if(selectedOrderCategory===null&&!q){el('catalogStatus').textContent='Choose a category above or search for a product.';return;}
+  el('retryOrderCatalog').hidden=!catalogLoadError;
+  if(!catalogReady){
+    el('catalogStatus').textContent=catalogLoadError?'Could not load products: '+catalogLoadError:'Loading products...';
+    return;
+  }
+  if(!orderProducts.length){el('catalogStatus').textContent='No products are available.';return;}
+  const pricesReady=orderCustomerPricesReady();
+  const previewNote=pricesReady?'':' — regular price preview. Select a customer and wait for their pricing before adding products.';
+  if(selectedOrderCategory===null&&!q){el('catalogStatus').textContent='Choose a category above or search for a product.'+(!pricesReady?' You can browse before selecting a customer.':'');return;}
   const matches=orderProducts.filter(p=>(!selectedOrderCategory||catalogCategory(p)===selectedOrderCategory)&&[p.name,catalogCategory(p)].join(' ').toLowerCase().includes(q));
-  el('catalogStatus').textContent=matches.length+' product(s) found';
+  el('catalogStatus').textContent=matches.length+' product(s) found'+previewNote;
   for(const p of matches){
     const card=document.createElement('article');card.className='catalog-product';
     const fallback=()=>{const d=document.createElement('div');d.className='catalog-placeholder';d.textContent='No photo available';return d;};
     let url;try{url=new URL(p.image_url);if(!['https:','http:'].includes(url.protocol))url=null;}catch{}
     if(url){const img=document.createElement('img');img.loading='lazy';img.alt=p.name||'Product';img.src=url.href;img.onerror=()=>img.replaceWith(fallback());card.append(img);}else card.append(fallback());
     const name=document.createElement('strong');name.className='catalog-product-name';name.textContent=p.name||'Unnamed product';
-    const effective=priceFor(p), isSpecial=orderSpecialPrices.has(String(p.id)), priced=validPrice(effective);
+    const effective=pricesReady?priceFor(p):p.price, isSpecial=pricesReady&&orderSpecialPrices.has(String(p.id)), priced=validPrice(effective);
+    const canAdd=pricesReady&&priced&&!submittingOrder;
     const price=document.createElement('div');price.className='catalog-price';
     const amount=document.createElement('span');amount.className='catalog-price-amount';amount.textContent=priced?formatMoney(effective):'Price pending';price.append(amount);
     if(isSpecial){
       const badge=document.createElement('span');badge.className='catalog-price-badge';badge.textContent='Special price';price.append(badge);
       if(validPrice(p.price)){const regular=document.createElement('span');regular.className='catalog-regular-price';regular.textContent='Regular: '+formatMoney(p.price);price.append(regular);}
     }
-    const label=document.createElement('label');label.textContent='Boxes';const qty=document.createElement('input');qty.type='number';qty.min='1';qty.max='100000';qty.step='1';qty.value='1';qty.disabled=!priced;label.append(qty);
-    const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent='Add to order';btn.disabled=!priced||submittingOrder;btn.onclick=()=>addOrderItem(p,Number(qty.value));
+    const label=document.createElement('label');label.textContent='Boxes';const qty=document.createElement('input');qty.type='number';qty.min='1';qty.max='100000';qty.step='1';qty.value='1';qty.disabled=!canAdd;label.append(qty);
+    const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent=pricesReady?'Add to order':(activeOrderCustomer?'Customer pricing required':'Select customer first');btn.disabled=!canAdd;btn.onclick=()=>addOrderItem(p,Number(qty.value));
     card.append(name,price,label,btn);root.append(card);
   }
 }
 function addOrderItem(p,q){
-  if(!orderPriceReady||!catalogReady||submittingOrder||!validPrice(priceFor(p)))return;
+  if(!orderCustomerPricesReady()||!catalogReady||submittingOrder||!validPrice(priceFor(p)))return;
   if(!Number.isSafeInteger(q)||q<1||q>100000){alert('Enter a valid quantity from 1 to 100000.');return;}
   const old=cart.find(x=>x.product_id===p.id);
   if(old&&old.quantity+q>100000){alert('Maximum quantity is 100000 per product.');return;}
@@ -1952,7 +1964,7 @@ function renderCart(){
     copy.append(name,info);d.append(copy,total,b);el('cart').append(d);
   });
   el('cartTotal').textContent='Total: '+formatMoney(cartTotal())+(cartTotal()<200?' — $200 minimum':'');
-  el('submitOrder').disabled=!orderPriceReady||!catalogReady||!cart.length||cartTotal()<200||submittingOrder;
+  el('submitOrder').disabled=!orderCustomerPricesReady()||!catalogReady||!cart.length||cartTotal()<200||submittingOrder;
 }
 async function placeOrder(){
   if(!orderPriceReady||!catalogReady||!activeOrderCustomer||activeOrderCustomer!==el('orderCustomer').value||!cart.length||cartTotal()<200||submittingOrder){el('orderMessage').textContent='Select a customer, load prices and reach the $200 minimum.';return;}
