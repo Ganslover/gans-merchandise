@@ -382,6 +382,11 @@
     .form-actions button { flex: 1 1 170px; min-height: 44px; width: auto; }
     .form-actions button.primary { flex: 2 1 230px; }
     .form-feedback:not(:empty) { margin: 16px 0 0; padding: 12px 14px; border-left: 3px solid var(--gold); border-radius: 7px; background: #26231a; color: #f7e6ab; font-size: 14px; overflow-wrap: anywhere; }
+    .customer-lookup { margin-bottom: 14px; }
+    .customer-match-count { margin: 3px 0 12px; }
+    .customer-match-count:empty { display: none; }
+    #specialCustomer optgroup, #orderCustomer optgroup { font-weight: 700; }
+    #specialCustomer option, #orderCustomer option { font-weight: 400; }
     .special-account-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 12px; margin-bottom: 16px; }
     .special-account-row button { min-height: 46px; white-space: nowrap; }
     #specialAccountPreview:not(:empty) { padding: 10px 12px; border: 1px solid var(--border); background: #202020; border-radius: 8px; margin: -4px 0 16px; color: #d8d8d8; font-size: 13px; overflow-wrap: anywhere; }
@@ -467,6 +472,28 @@
       .form-actions button, .form-actions button.primary { flex-basis: 100%; }
       .order-catalog { grid-template-columns: minmax(0,1fr); }
     }
+
+    .geo-lookup {padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: #1d1d1d; margin: 0 0 16px;}
+    .geo-toolbar {display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:16px; flex-wrap:wrap;}
+    .geo-instruction {margin:0; color:#d1d1d1; font-size:14px;}
+    .geo-toolbar button {margin:0; width:auto; padding:9px 13px; font-size:13px;}
+    .geo-grid {display:grid; grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+    .geo-grid select {min-height:45px;}
+    .geo-path {color:#f2d47c; font-size:13px; margin-top:12px; overflow-wrap:anywhere;}
+    .geo-customer-title {display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap;}
+    .geo-customer-title h3 {margin:17px 0 10px;}
+    .geo-customer-title p {margin:0 0 10px;}
+    .geo-results {display:grid; gap:8px; max-height:330px; padding:2px; overflow:auto;}
+    .geo-customer {display:flex; align-items:center; justify-content:space-between; text-align:left; gap:14px; margin:0; padding:12px 14px; border:1px solid #454545; border-radius:9px; background:#242424; color:#ededed; font-size:14px; width:100%;}
+    .geo-customer:hover:not(:disabled) {border-color:#e5bd4a; background:#2e2b23;}
+    .geo-customer[aria-pressed="true"] {border-color:#f3c343; background:#332c1a;}
+    .geo-person {display:grid; gap:3px; min-width:0; overflow-wrap:anywhere;}
+    .geo-person strong {font-size:15px;}
+    .geo-person > span {font-weight:400;color:#d9d9d9;font-size:14px;}
+    .geo-person .geo-email {font-size:13px;color:#bdbdbd;}
+    .geo-select-label {flex:0 0 auto; color:#f5d477;font-size:13px;font-weight:700;}
+    .geo-lookup [hidden] {display:none !important;}
+    @media(max-width:650px){.geo-grid {grid-template-columns:1fr;gap:12px}.geo-lookup {padding:12px}.geo-customer {padding:10px;gap:9px}}
 </style>
 </head>
 
@@ -544,9 +571,21 @@
         <div class="card">
           <h2>Special Customer Pricing</h2>
           <p class="section-description">Prices apply only to the selected website login. Minimum order: $200. Removing a special price restores the regular price.</p>
-          <div class="special-account-row">
-            <div class="field"><label for="specialCustomer">Customer login</label><select id="specialCustomer" onchange="loadSpecialPrices()"></select></div>
-            <button class="secondary-btn" type="button" onclick="loadSpecialCustomers()">Refresh accounts</button>
+
+          <div class="geo-lookup">
+            <div class="geo-toolbar"><p class="geo-instruction">Choose a state, then a city and ZIP code to find customers.</p><button class="secondary-btn" type="button" onclick="loadSpecialCustomers()">Refresh accounts</button></div>
+            <div class="geo-grid">
+              <div class="field"><label for="specialGeoState">State</label><select id="specialGeoState" onchange="geoChanged('special','state')" disabled><option value="">Select state</option></select></div>
+              <div class="field"><label for="specialGeoCity">City</label><select id="specialGeoCity" onchange="geoChanged('special','city')" disabled><option value="">Select state first</option></select></div>
+              <div class="field"><label for="specialGeoZIP">ZIP code</label><select id="specialGeoZIP" onchange="geoChanged('special','zip')" disabled><option value="">Select city first</option></select></div>
+            </div>
+            <div class="geo-path" id="specialGeoPath" aria-live="polite"></div>
+            <div id="specialGeoCustomerPanel" hidden>
+              <div class="geo-customer-title"><h3>Customers in selected ZIP code</h3><p id="specialCustomerCount" class="field-note customer-match-count" aria-live="polite"></p></div>
+              <div class="field customer-lookup"><label for="specialCustomerSearch">Search customer name, business or email</label><input id="specialCustomerSearch" type="search" placeholder="Search customer name or email" oninput="filterSpecialCustomers()" disabled></div>
+              <div class="geo-results" id="specialGeoResults" role="group" aria-label="Choose customer"></div>
+            </div>
+            <select id="specialCustomer" onchange="loadSpecialPrices()" hidden aria-hidden="true" tabindex="-1"></select>
           </div>
           <p id="specialAccountPreview" aria-live="polite"></p>
           <div class="field-grid special-filters">
@@ -602,16 +641,28 @@
         </div>
         <div class="card">
           <h2>Customers &amp; login accounts</h2>
-          <div class="field"><label for="customerSearch">Find a customer</label><input id="customerSearch" placeholder="Search business, login email, phone or city" oninput="renderCustomers()"></div>
+          <div class="field"><label for="customerSearch">Find a customer</label><input id="customerSearch" placeholder="Search ZIP, business, login email, phone or city" oninput="renderCustomers()"></div>
           <div id="customerList" style="margin-top:16px"></div>
         </div>
       </section>
       <section id="createSection" class="dashboard-section">
         <div class="card">
           <h2>Create Order</h2>
-          <div class="field-grid">
-            <div class="field"><label for="orderCustomerSearch">Find customer by business or email</label><input id="orderCustomerSearch" placeholder="Search customers" oninput="filterOrderCustomers()"></div>
-            <div class="field"><label for="orderCustomer">Customer</label><select id="orderCustomer" onchange="showDelivery()"></select></div>
+
+          <div class="geo-lookup">
+            <div class="geo-toolbar"><p class="geo-instruction">Choose a state, then a city and ZIP code to find customers.</p></div>
+            <div class="geo-grid">
+              <div class="field"><label for="orderGeoState">State</label><select id="orderGeoState" onchange="geoChanged('order','state')" disabled><option value="">Select state</option></select></div>
+              <div class="field"><label for="orderGeoCity">City</label><select id="orderGeoCity" onchange="geoChanged('order','city')" disabled><option value="">Select state first</option></select></div>
+              <div class="field"><label for="orderGeoZIP">ZIP code</label><select id="orderGeoZIP" onchange="geoChanged('order','zip')" disabled><option value="">Select city first</option></select></div>
+            </div>
+            <div class="geo-path" id="orderGeoPath" aria-live="polite"></div>
+            <div id="orderGeoCustomerPanel" hidden>
+              <div class="geo-customer-title"><h3>Customers in selected ZIP code</h3><p id="orderCustomerCount" class="field-note customer-match-count" aria-live="polite"></p></div>
+              <div class="field customer-lookup"><label for="orderCustomerSearch">Search customer name, business or email</label><input id="orderCustomerSearch" type="search" placeholder="Search customer name or email" oninput="filterOrderCustomers()" disabled></div>
+              <div class="geo-results" id="orderGeoResults" role="group" aria-label="Choose customer"></div>
+            </div>
+            <select id="orderCustomer" onchange="showDelivery()" hidden aria-hidden="true" tabindex="-1"></select>
           </div>
           <p id="delivery" class="order-delivery"></p>
           <p id="orderPricingStatus" class="pricing-feedback" role="status"></p>
@@ -824,7 +875,7 @@
 
     async function logout() {
       await supabaseClient.auth.signOut({ scope: "local" });
-      customers=[]; loginAccounts=[]; customersReady=false; customerRequest++; orderPriceRequest++; orderPriceReady=false; activeOrderCustomer=''; activeOrderLogin=null; orderSpecialPrices.clear(); editingCustomer=null; el('orderPricingStatus').textContent=''; el('orderCustomerSearch').value=''; orderProducts=[]; catalogReady=false; cart=[]; catalogRequest++; selectedOrderCategory=null; el("orderProductSearch").value=""; el("orderCategories").replaceChildren(); el("orderCatalog").replaceChildren(); el("catalogStatus").textContent=""; renderCustomers(); renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset(); document.getElementById("createLoginForm").reset(); document.getElementById("createLoginMessage").textContent="";
+      customers=[]; loginAccounts=[]; customersReady=false; customerRequest++; orderPriceRequest++; orderPriceReady=false; activeOrderCustomer=''; activeOrderLogin=null; orderSpecialPrices.clear(); editingCustomer=null; el('orderPricingStatus').textContent=''; el('orderCustomerSearch').value=''; el('orderCustomerCount').textContent=''; orderProducts=[]; catalogReady=false; cart=[]; catalogRequest++; selectedOrderCategory=null; el("orderProductSearch").value=""; el("orderCategories").replaceChildren(); el("orderCatalog").replaceChildren(); el("catalogStatus").textContent=""; renderCustomers(); renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset(); document.getElementById("createLoginForm").reset(); document.getElementById("createLoginMessage").textContent="";
 
       document.getElementById("adminArea").style.display =
         "none";
@@ -834,7 +885,7 @@
 
       document.getElementById("orders").innerHTML = "";
       document.getElementById("products").innerHTML = "";
-      el("profitResults").replaceChildren(); clearForm(); profitRequest++; specialRequest++; specialProducts=[]; specialPrices.clear(); specialReady=false; el("specialCustomer").replaceChildren(); el("specialAccountPreview").textContent=""; el("specialList").replaceChildren(); el("specialMessage").textContent="";
+      el("profitResults").replaceChildren(); clearForm(); profitRequest++; specialRequest++; specialProducts=[]; specialPrices.clear(); specialReady=false; specialCustomerChoices=[]; specialAccountsReady=false; el("specialCustomerSearch").value=""; el("specialCustomerCount").textContent=""; el("specialCustomer").replaceChildren(); el("specialAccountPreview").textContent=""; el("specialList").replaceChildren(); el("specialMessage").textContent=""; resetGeoLookup("order"); resetGeoLookup("special");
     }
 
     async function showAdmin() {
@@ -1608,7 +1659,7 @@ el('customerForm').onsubmit=async e=>{
 };
 async function loadCustomers(preferredCustomer){
   const request=++customerRequest, previous=el('orderCustomer').value, chosenLogin=el('profileLogin').value;
-  customersReady=false;el('saveCustomer').disabled=true;el('orderCustomer').disabled=true;
+  customersReady=false;el('saveCustomer').disabled=true;geoBusy('order');
   orderPriceReady=false;orderPriceRequest++;renderOrderProducts();renderCart();
   try{
     const [rows,accounts]=await Promise.all([readPages('gans_business_customers','*','id'),readPages('gans_customer_access','user_id,email,status','user_id')]);
@@ -1617,23 +1668,146 @@ async function loadCustomers(preferredCustomer){
     loginAccounts=accounts.sort((a,b)=>String(a.email).localeCompare(String(b.email)));
     customersReady=true;el('saveCustomer').disabled=false;profileOptions(chosenLogin);renderCustomers();
     if(preferredCustomer)el('orderCustomerSearch').value='';
-    filterOrderCustomers(preferredCustomer||previous);el('orderCustomer').disabled=false;
+    filterOrderCustomers(preferredCustomer||previous);
     await showDelivery();return true;
   }catch(error){
     if(request!==customerRequest)return false;
-    customersReady=false;el('customerMessage').textContent='Could not load customer accounts: '+error.message;el('orderPricingStatus').textContent='Could not load customers: '+error.message;renderCart();return false;
+    customersReady=false;resetGeoLookup('order','Unable to load customers. Reopen Create Order to retry.');el('customerMessage').textContent='Could not load customer accounts: '+error.message;el('orderPricingStatus').textContent='Could not load customers: '+error.message;renderCart();return false;
   }
 }
-function customerSearchText(c){return [c.company_name,c.customer_name,c.phone,c.city,c.order_email,customerAccount(c)?.email].filter(Boolean).join(' ').toLowerCase();}
-function filterOrderCustomers(preferred=el('orderCustomer').value){
-  const q=el('orderCustomerSearch').value.trim().toLowerCase(),sel=el('orderCustomer');
-  sel.replaceChildren(new Option('Select customer',''));
-  for(const c of customers){
-    if(!customerSearchText(c).includes(q)&&String(c.id)!==String(preferred))continue;
-    const a=customerAccount(c);
-    sel.add(new Option(c.company_name+' — '+(a?.email||'No login')+' — '+c.city,c.id));
+// ZIP and business are presentation fields only. Selections still use original login/customer IDs.
+function customerSearchText(c){
+  return [c.zip_code,c.company_name,c.customer_name,c.phone,c.city,c.state,c.order_email,customerAccount(c)?.email].filter(Boolean).join(' ').toLowerCase();
+}
+const customerText=value=>String(value??'').trim();
+const customerNameCompare=new Intl.Collator('en-US',{sensitivity:'base',numeric:true});
+function customerChoice(c,a,id,includeStatus=false){
+  const rawZip=customerText(c?.zip_code);
+  const zip=/^[0-9]{5}(?:-[0-9]{4})?$/.test(rawZip)?rawZip:'';
+  const zipGroup=zip?zip.slice(0,5):'';
+  const company=customerText(c?.company_name);
+  const contact=customerText(c?.customer_name);
+  const email=customerText(a?.email);
+  const contactEmail=customerText(c?.order_email);
+  const parts=[zip?'ZIP '+zip:'No ZIP',company||'No business profile'];
+  if(contact&&customerNameCompare.compare(contact,company)!==0)parts.push(contact);
+  parts.push(email||(a?customerText(a.user_id):(contactEmail?'No login (contact: '+contactEmail+')':'No login')));
+  if(includeStatus&&a?.status)parts.push(customerText(a.status));
+  const search=[rawZip,company,contact,email,contactEmail,c?.city,c?.state,c?.phone,a?.status,parts.join(' ')].filter(Boolean).join(' ').toLowerCase();
+  return {id:String(id),zipGroup,company,contact,email:email||contactEmail,label:parts.join(' — '),search,
+    state:customerText(c?.state),city:customerText(c?.city),status:includeStatus?customerText(a?.status):'',
+    stateKey:geoKey(c?.state),cityKey:geoKey(c?.city),zipKey:zipGroup||GEO_MISSING};
+}
+function compareCustomerChoices(a,b){
+  // Five-digit ZIP groups are geographic; preserve leading zeroes and keep missing ZIPs last.
+  if(a.zipGroup!==b.zipGroup){
+    if(!a.zipGroup)return 1;
+    if(!b.zipGroup)return -1;
+    return a.zipGroup<b.zipGroup?-1:1;
   }
-  if([...sel.options].some(o=>o.value===preferred))sel.value=preferred;
+  const nameA=a.company||a.contact,nameB=b.company||b.contact;
+  if(Boolean(nameA)!==Boolean(nameB))return nameA?-1:1;
+  return customerNameCompare.compare(nameA,nameB)
+    ||customerNameCompare.compare(a.contact,b.contact)
+    ||customerNameCompare.compare(a.email,b.email)
+    ||customerNameCompare.compare(a.id,b.id);
+}
+
+const GEO_MISSING='~missing~';
+function geoKey(v){const t=customerText(v);return t?t.toLocaleLowerCase('en-US'):GEO_MISSING;}
+function geoOptions(items,key,label,missingLabel){
+  const map=new Map();
+  for(const c of items){const value=c[key];if(!map.has(value))map.set(value,value===GEO_MISSING?missingLabel:label(c));}
+  return [...map].sort(([a,x],[b,y])=>a===GEO_MISSING?1:b===GEO_MISSING?-1:customerNameCompare.compare(x,y));
+}
+function geoFill(select,options,requested,placeholder,disabled){
+  select.replaceChildren(new Option(placeholder,''));
+  options.forEach(([value,label])=>select.add(new Option(label,value)));
+  select.value=options.some(([v])=>v===requested)?requested:'';
+  select.disabled=disabled;
+  return select.value;
+}
+function resetGeoLookup(prefix, message='Select a state to start.'){
+  geoBusy(prefix);
+  el(prefix+'GeoState').replaceChildren(new Option('Select state',''));
+  el(prefix+'GeoCity').replaceChildren(new Option('Select state first',''));
+  el(prefix+'GeoZIP').replaceChildren(new Option('Select city first',''));
+  el(prefix+'Customer').replaceChildren();
+  el(prefix+'CustomerSearch').value='';
+  el(prefix+'GeoResults').replaceChildren();
+  el(prefix+'GeoCustomerPanel').hidden=true;
+  el(prefix+'CustomerCount').textContent='';
+  el(prefix+'GeoPath').textContent=message;
+}
+function geoBusy(prefix){
+  ['GeoState','GeoCity','GeoZIP','CustomerSearch','Customer'].forEach(s=>el(prefix+s).disabled=true);
+  el(prefix+'GeoResults').querySelectorAll('button').forEach(b=>b.disabled=true);
+}
+function geoSelectCustomer(prefix,id){
+  if(prefix==='order'&&submittingOrder)return;
+  const sel=el(prefix+'Customer');
+  if(sel.disabled||![...sel.options].some(o=>o.value===id))return;
+  if(prefix==='order'&&id!==sel.value&&cart.length&&!confirm('Changing customer will clear the current cart. Continue?'))return;
+  sel.value=id;
+  if(prefix==='special'){filterSpecialCustomers(id);loadSpecialPrices();}
+  else {filterOrderCustomers(id);showDelivery();}
+}
+function geoChanged(prefix,level){
+  if(prefix==='order'&&submittingOrder)return;
+  if(prefix==='order'&&cart.length&&!confirm('Changing location will clear the current customer and cart. Continue?')){
+    filterOrderCustomers(activeOrderCustomer);return;
+  }
+  if(level==='state')el(prefix+'GeoCity').value='';
+  if(level==='state'||level==='city')el(prefix+'GeoZIP').value='';
+  el(prefix+'Customer').value='';
+  el(prefix+'CustomerSearch').value='';
+  if(prefix==='special'){filterSpecialCustomers('');loadSpecialPrices();}
+  else {filterOrderCustomers('');showDelivery();}
+}
+function renderGeoCustomerChoices(prefix,choices,preferred){
+  const state=el(prefix+'GeoState'),city=el(prefix+'GeoCity'),zip=el(prefix+'GeoZIP');
+  const sel=el(prefix+'Customer'),search=el(prefix+'CustomerSearch'),results=el(prefix+'GeoResults');
+  const panel=el(prefix+'GeoCustomerPanel'),count=el(prefix+'CustomerCount'),path=el(prefix+'GeoPath');
+  const preferredChoice=choices.find(c=>c.id===String(preferred??''));
+  const locked=prefix==='order'&&(!customersReady||submittingOrder);
+  const stateValue=geoFill(state,geoOptions(choices,'stateKey',c=>c.state,'State not saved'),preferredChoice?.stateKey||state.value,'Select state',locked);
+  const inState=choices.filter(c=>c.stateKey===stateValue);
+  const cityValue=geoFill(city,geoOptions(inState,'cityKey',c=>c.city,'City not saved'),preferredChoice?.cityKey||city.value,stateValue?'Select city':'Select state first',locked||!stateValue);
+  const inCity=inState.filter(c=>c.cityKey===cityValue);
+  const zipValue=geoFill(zip,geoOptions(inCity,'zipKey',c=>c.zipGroup,'ZIP not saved'),preferredChoice?.zipKey||zip.value,cityValue?'Select ZIP code':'Select city first',locked||!cityValue);
+  const cohort=stateValue&&cityValue&&zipValue?inCity.filter(c=>c.zipKey===zipValue):[];
+  const terms=customerText(search.value).toLowerCase().split(/\s+/).filter(Boolean);
+  const matches=cohort.filter(c=>terms.every(t=>c.search.includes(t))).sort(compareCustomerChoices);
+  const keep=cohort.find(c=>c.id===String(preferred??''));
+  const retained=Boolean(keep&&!matches.includes(keep));
+  const visible=(retained?[...matches,keep]:matches).sort(compareCustomerChoices);
+  panel.hidden=!zipValue;
+  search.disabled=locked||!zipValue;
+  sel.disabled=locked||!zipValue;sel.replaceChildren(new Option('Select customer',''));
+  results.replaceChildren();
+  for(const c of visible){
+    sel.add(new Option(c.label,c.id));
+    const button=document.createElement('button');
+    button.type='button';button.className='geo-customer';
+    button.disabled=locked;button.setAttribute('aria-pressed',String(c.id===keep?.id));
+    button.onclick=()=>geoSelectCustomer(prefix,c.id);
+    const copy=document.createElement('span');copy.className='geo-person';
+    const title=document.createElement('strong');title.textContent=c.company||'Business profile not saved';
+    copy.append(title);
+    if(c.contact){const contact=document.createElement('span');contact.textContent=c.contact;copy.append(contact);}
+    const email=document.createElement('span');email.className='geo-email';email.textContent=c.email||'No email saved';copy.append(email);
+    const action=document.createElement('span');action.className='geo-select-label';action.textContent=c.id===keep?.id?'Selected':'Select';
+    button.append(copy,action);results.append(button);
+  }
+  if(keep)sel.value=keep.id;
+  if(zipValue&&!visible.length)results.textContent='No matching customers.';
+  count.textContent=matches.length+' customer'+(matches.length===1?'':'s')+(retained?' · current selection shown':'');
+  const selectedLabels=[state,city,zip].filter(x=>x.value).map(x=>x.selectedOptions[0].textContent);
+  path.textContent=selectedLabels.length?selectedLabels.join(' / ')+(zipValue?'':' — choose '+(cityValue?'ZIP code':'city')):'Select a state to start.';
+}
+function filterOrderCustomers(preferred=el('orderCustomer').value){
+  if(!customersReady)return;
+  renderGeoCustomerChoices('order',customers.map(c=>customerChoice(c,customerAccount(c),c.id)),preferred);
 }
 function renderCustomers(){
   const root=el('customerList');root.replaceChildren();const q=el('customerSearch').value.trim().toLowerCase();
@@ -1679,7 +1853,7 @@ async function showDelivery(){
   const req=++orderPriceRequest, id=el('orderCustomer').value, c=customerFor(id), a=customerAccount(c);
   if(activeOrderCustomer!==id){cart=[];activeOrderCustomer=id;el('orderMessage').textContent='';}
   activeOrderLogin=c?.login_user_id||null;orderPriceReady=false;orderSpecialPrices=new Map();
-  el('delivery').textContent=c?[c.company_name,c.phone,[c.address_line1,c.address_line2,c.city,c.state,c.zip_code].filter(Boolean).join(', '),a?'Login: '+a.email:'No linked website login'].filter(Boolean).join('\n'):'';
+  el('delivery').textContent=c?[c.company_name,c.customer_name,c.phone,[c.address_line1,c.address_line2,c.city,c.state,c.zip_code].filter(Boolean).join(', '),a?'Login: '+a.email:'No linked website login'].filter(Boolean).join('\n'):'';
   el('orderPricingStatus').textContent=c?'Loading customer prices…':'Select a customer to see their prices.';
   renderOrderProducts();renderCart();
   if(!c||!customersReady)return;
@@ -1784,13 +1958,13 @@ async function placeOrder(){
   if(!orderPriceReady||!catalogReady||!activeOrderCustomer||activeOrderCustomer!==el('orderCustomer').value||!cart.length||cartTotal()<200||submittingOrder){el('orderMessage').textContent='Select a customer, load prices and reach the $200 minimum.';return;}
   if(!confirm('Submit this order for '+formatMoney(cartTotal())+'?'))return;
   const customerId=activeOrderCustomer, loginId=activeOrderLogin;
-  submittingOrder=true;el('orderCustomer').disabled=true;el('orderCustomerSearch').disabled=true;renderCart();renderOrderProducts();
+  submittingOrder=true;geoBusy('order');renderCart();renderOrderProducts();
   try{
     const {data,error}=await supabaseClient.rpc('gans_place_linked_business_order',{customer_id:customerId,expected_login_id:loginId,items:cart.map(({product_id,quantity,price})=>({product_id,quantity,expected_price:price}))});
     if(error)throw error;
     if(activeOrderCustomer===customerId)cart=[];el('orderMessage').textContent='Order saved: '+data;await loadOrders();
   }catch(err){el('orderMessage').textContent=err.message;if(activeOrderCustomer===customerId)await showDelivery();}
-  finally{submittingOrder=false;el('orderCustomer').disabled=!customersReady;el('orderCustomerSearch').disabled=false;renderCart();renderOrderProducts();}
+  finally{submittingOrder=false;filterOrderCustomers();renderCart();renderOrderProducts();}
 }
 
     let profitRequest=0;
@@ -1807,24 +1981,34 @@ async function placeOrder(){
     }catch(err){if(req===profitRequest)root.textContent='Unable to load profit: '+err.message;}}
 
 let specialRequest=0,specialProducts=[],specialPrices=new Map(),specialReady=false;
+let specialCustomerChoices=[],specialAccountsReady=false;
 const specialCompare=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base',numeric:true});
 const specialOpen=new Set();
+function filterSpecialCustomers(preferred=el('specialCustomer').value){
+  if(!specialAccountsReady)return;
+  const sel=el('specialCustomer');
+  renderGeoCustomerChoices('special',specialCustomerChoices,preferred);
+  const selected=sel.selectedOptions[0];el('specialAccountPreview').textContent=sel.value&&selected?selected.textContent:'';
+}
 async function loadSpecialCustomers(preferredLogin){
  const req=++specialRequest, sel=el('specialCustomer'), old=preferredLogin||sel.value;
+ if(preferredLogin)el('specialCustomerSearch').value='';
+ specialAccountsReady=false;specialCustomerChoices=[];geoBusy('special');
+ el('specialCustomerCount').textContent='Loading accounts…';
  sel.replaceChildren(new Option('Loading accounts…','')); el('specialAccountPreview').textContent=''; el('specialList').replaceChildren(); specialProducts=[]; specialPrices.clear(); specialReady=false;
  try{
-  const [accounts,products,businesses]=await Promise.all([readPages('gans_customer_access','*','user_id'),readPages('products','id,name,category,price,image_url','id'),readPages('gans_business_customers','id,company_name,login_user_id','id')]);
+  const [accounts,products,businesses]=await Promise.all([readPages('gans_customer_access','*','user_id'),readPages('products','id,name,category,price,image_url','id'),readPages('gans_business_customers','id,company_name,customer_name,login_user_id,zip_code,city,state,phone,order_email','id')]);
   if(req!==specialRequest)return;
   specialProducts=products;
   const filter=el('specialCategory'), previous=filter.value;
   filter.replaceChildren(new Option('All categories',''));
   [...new Set(products.map(catalogCategory))].sort(specialCompare).forEach(c=>filter.add(new Option(c,c)));
   if([...filter.options].some(o=>o.value===previous))filter.value=previous;
-  sel.replaceChildren(new Option('Select customer login',''));
-  accounts.sort((a,b)=>String(a.email||a.user_id).localeCompare(String(b.email||b.user_id))).forEach(a=>{const business=businesses.find(c=>c.login_user_id===a.user_id);sel.add(new Option((business?business.company_name+' — ':'')+(a.email||a.user_id)+' — '+(a.status||''),a.user_id));});
-  if(accounts.some(a=>a.user_id===old))sel.value=old;
+  const businessByLogin=new Map(businesses.filter(c=>c.login_user_id).map(c=>[String(c.login_user_id),c]));
+  specialCustomerChoices=accounts.map(a=>customerChoice(businessByLogin.get(String(a.user_id)),a,a.user_id,true));
+  specialAccountsReady=true;filterSpecialCustomers(old);
   await loadSpecialPrices();
- }catch(e){if(req===specialRequest)el('specialMessage').textContent='Unable to load accounts: '+e.message;}
+ }catch(e){if(req===specialRequest){specialAccountsReady=false;specialCustomerChoices=[];resetGeoLookup('special','Unable to load accounts. Select Refresh accounts to retry.');el('specialMessage').textContent='Unable to load accounts: '+e.message;}}
 }
 async function loadSpecialPrices(){
  const req=++specialRequest, uid=el('specialCustomer').value;
