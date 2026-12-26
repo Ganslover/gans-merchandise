@@ -339,6 +339,134 @@
 
 .status-editor{position:relative;display:inline-block;min-width:0;text-align:right;margin-top:4px}.status-popup{position:relative}.status-popup summary{cursor:pointer;list-style:none;font-size:14px}.status-popup summary::-webkit-details-marker{display:none}.status-popup summary::after{content:' ▾'}.status-options{position:absolute;right:0;top:100%;z-index:10;min-width:145px;background:#222;border:1px solid #555;border-radius:9px;padding:5px;box-shadow:0 6px 18px #0008}.status-options button{display:block;width:100%;text-align:left;background:transparent;color:white;font-size:14px;padding:9px}.status-options button:hover{background:#444}.status-popup [data-status="Pending"]{color:#facc15}.status-popup [data-status="Shipped"]{color:#93c5fd}.status-popup [data-status="Delivered"]{color:#86efac}.status-feedback{margin:4px 0;max-width:180px}.status-feedback:empty{display:none}
 .special-product{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}.special-product img,.special-product .catalog-placeholder{width:120px;height:120px;object-fit:contain;background:#333;border-radius:8px}.special-product p{margin:0 0 8px}.special-product .actions{flex-wrap:wrap}.special-product .actions button:disabled{opacity:.5}@media(max-width:480px){.special-product{grid-template-columns:80px minmax(0,1fr)}.special-product img,.special-product .catalog-placeholder{width:80px;height:80px}.special-product button{font-size:13px;padding:9px}}
+
+    /* Responsive admin layout */
+    :root {
+      --gold: #f1c232;
+      --panel: #181818;
+      --surface: #222;
+      --border: #3c3c3c;
+      --muted: #b7b7b7;
+      color-scheme: dark;
+    }
+    body { line-height: 1.45; }
+    .container { max-width: 1180px; padding: 24px; }
+    #loginArea { max-width: 460px; margin: 36px auto; }
+    .card { min-width: 0; padding: 24px; }
+    .card h2 { margin: 0 0 14px; font-size: 22px; line-height: 1.3; }
+    .card h3 { margin: 22px 0 12px; font-size: 17px; line-height: 1.35; }
+    .card p { overflow-wrap: anywhere; }
+    .card > p:empty, [role="status"]:empty { display: none; }
+    .header h1 { font-size: clamp(23px, 3vw, 30px); }
+    .header p { color: var(--muted); margin: 5px 0 0; }
+    .dashboard-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 18px 0 0; gap: 10px; }
+    .dashboard-tab { min-height: 50px; padding: 10px; font-size: 14px; overflow-wrap: anywhere; }
+    input, textarea, select { min-width: 0; max-width: 100%; }
+    select { text-overflow: ellipsis; }
+    button { line-height: 1.3; overflow-wrap: anywhere; transition: background .15s, border-color .15s; }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--gold); outline-offset: 3px;
+    }
+    .secondary-btn { color: #eee; background: #303030; border: 1px solid #505050; font-weight: 600; }
+    .secondary-btn:hover:not(:disabled) { background: #3c3c3c; border-color: #777; }
+    .primary:hover:not(:disabled) { background: #ffda64; }
+    .field-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+    .field { min-width: 0; }
+    .field > label { display: block; font-size: 14px; font-weight: 600; color: #dedede; margin: 0 0 7px; }
+    .field input, .field select { margin: 0; }
+    .field.full, .field-grid > .full { grid-column: 1 / -1; }
+    .field-note { font-size: 13px; color: var(--muted); margin: 8px 0 0; line-height: 1.5; }
+    .section-description { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 0 0 20px; }
+    .form-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+    .form-actions button { flex: 1 1 170px; min-height: 44px; width: auto; }
+    .form-actions button.primary { flex: 2 1 230px; }
+    .form-feedback:not(:empty) { margin: 16px 0 0; padding: 12px 14px; border-left: 3px solid var(--gold); border-radius: 7px; background: #26231a; color: #f7e6ab; font-size: 14px; overflow-wrap: anywhere; }
+    .special-account-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 12px; margin-bottom: 16px; }
+    .special-account-row button { min-height: 46px; white-space: nowrap; }
+    #specialAccountPreview:not(:empty) { padding: 10px 12px; border: 1px solid var(--border); background: #202020; border-radius: 8px; margin: -4px 0 16px; color: #d8d8d8; font-size: 13px; overflow-wrap: anywhere; }
+    #specialAccountPreview:empty { display: none; }
+    #specialSearch, #specialCategory { margin: 0; }
+    .special-filters { padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: #1d1d1d; }
+    .special-product { display: grid; grid-template-columns: 108px minmax(0,1fr); align-items: start; gap: 16px; padding: 16px !important; margin: 10px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+    .special-product img, .special-product .catalog-placeholder { width: 108px; height: 108px; margin: 0; object-fit: contain; border-radius: 8px; }
+    .special-product img { background: #f8f8f8; }
+    .special-product-info { min-width: 0; display: grid; gap: 9px; }
+    .special-product-title { font-size: 16px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
+    .special-product-info p { margin: 0; }
+    .special-product-regular { color: var(--muted); font-size: 14px; }
+    .special-product-info label { font-size: 13px; color: #dedede; font-weight: 600; }
+    .special-product-info input { margin: 5px 0 0; max-width: 280px; }
+    .special-product .actions { gap: 9px; margin-top: 2px; display: flex; flex-wrap: wrap; }
+    .special-product .actions button { flex: 0 1 auto; width: auto; padding: 10px 13px; font-size: 14px; }
+    #customerList { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,400px),1fr)); gap: 14px; }
+    .customer-card { background: #202020; border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 15px; min-width: 0; }
+    .customer-card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .customer-card-title { font-size: 17px; font-weight: 700; line-height: 1.4; min-width: 0; flex: 1 1 170px; overflow-wrap: anywhere; }
+    .account-badge { flex: 0 0 auto; display: inline-block; font-size: 12px; line-height: 1.3; font-weight: 700; border: 1px solid #5a512b; background: #3d3420; color: #f7d774; border-radius: 999px; padding: 5px 9px; }
+    .account-badge.approved { border-color: #336548; background: #203d2b; color: #a3e7b3; }
+    .account-badge.suspended, .account-badge.declined { border-color: #774343; color: #ffb5af; background: #452929; }
+    .customer-details { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 0; }
+    .customer-details > div { min-width: 0; padding: 10px 11px; border-radius: 7px; background: #191919; }
+    .customer-details .full { grid-column: 1 / -1; }
+    .customer-details dt { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .customer-details dd { margin: 0; color: #f5f5f5; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+    .customer-card > p { margin: 0; color: var(--muted); font-size: 14px; }
+    .customer-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+    .customer-actions button { min-width: 0; flex: 1 1 120px; width: auto; font-size: 13px; padding: 10px; }
+    .customer-actions button.primary { font-weight: 700; }
+    .order-delivery:not(:empty) { background: #202020; border: 1px solid var(--border); border-radius: 10px; padding: 15px; margin: 16px 0 10px; white-space: pre-line; color: #e9e9e9; overflow-wrap: anywhere; }
+    .pricing-feedback:not(:empty) { color: #f5d675; font-size: 13px; line-height: 1.5; margin: 0 0 18px; }
+    .order-categories { display: flex; flex-direction: row; flex-wrap: wrap; max-height: 164px; overflow-y: auto; gap: 8px; padding: 10px; border-color: var(--border); }
+    .order-categories button { min-height: 38px; font-size: 13px; padding: 9px 12px; }
+    .order-catalog { grid-template-columns: repeat(auto-fill,minmax(min(100%,220px),1fr)); gap: 14px; max-height: 720px; padding: 3px; align-items: stretch; }
+    .catalog-product { padding: 14px; gap: 12px; border-radius: 12px; }
+    .catalog-product img, .catalog-product > .catalog-placeholder { height: 172px; width: 100%; border-radius: 8px; object-fit: contain; }
+    .catalog-product img { background: #f8f8f8; }
+    .catalog-product-name { font-size: 15px; line-height: 1.4; min-height: 3.9em; overflow-wrap: anywhere; }
+    .catalog-price { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-height: 96px; color: var(--gold); font-weight: 700; }
+    .catalog-price-amount { font-size: 23px; line-height: 1.15; letter-spacing: -.3px; }
+    .catalog-price-badge { display: block; font-size: 11px; line-height: 1.3; font-weight: 700; color: #ffe5a0; background: #40351b; border: 1px solid #7e6428; border-radius: 99px; padding: 4px 8px; }
+    .catalog-regular-price { font-size: 13px; color: var(--muted); font-weight: 400; line-height: 1.4; }
+    .catalog-product > label { display: block; color: #d7d7d7; font-size: 13px; font-weight: 600; margin-top: auto; }
+    .catalog-product input { margin: 6px 0 0; padding: 10px 12px; }
+    .catalog-product button { margin-top: 0; min-height: 42px; padding: 10px 7px; }
+    .cart-list { display: grid; gap: 8px; }
+    .cart-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 14px; padding: 14px; background: #202020; border: 1px solid var(--border); border-radius: 9px; min-width: 0; }
+    .cart-item-name { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+    .cart-item-info { color: var(--muted); font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
+    .cart-item-total { font-weight: 700; color: #f7db81; white-space: nowrap; }
+    .cart-row button { font-size: 13px; padding: 9px 12px; }
+    #cartTotal { background: #242117; border: 1px solid #655429; border-radius: 9px; padding: 15px; color: #f7db81; overflow-wrap: anywhere; }
+    .order-items { table-layout: auto; overflow-wrap: anywhere; }
+    @media (min-width: 1050px) { .dashboard-nav { grid-template-columns: repeat(6,minmax(0,1fr)); } }
+    @media (max-width: 650px) {
+      .container { padding: 12px; }
+      .card { padding: 16px; border-radius: 11px; }
+      .card h2 { font-size: 20px; }
+      .dashboard-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .field-grid, .special-account-row { grid-template-columns: minmax(0,1fr); }
+      .special-account-row button { justify-self: start; }
+      .special-filters { padding: 12px; }
+      .field-grid { gap: 13px; }
+      .order-catalog { grid-template-columns: repeat(auto-fill,minmax(min(100%,180px),1fr)); max-height: none; gap: 10px; }
+      .catalog-product { padding: 11px; gap: 10px; }
+      .catalog-product img, .catalog-product > .catalog-placeholder { height: 145px; }
+      .catalog-product-name { min-height: 2.8em; }
+      .catalog-price-amount { font-size: 21px; }
+      .special-product { grid-template-columns: 84px minmax(0,1fr); gap: 12px; padding: 12px !important; }
+      .special-product img, .special-product .catalog-placeholder { width: 84px; height: 84px; }
+      .special-product .actions button { flex: 1 1 125px; }
+      .customer-card { padding: 14px; gap: 12px; }
+      .cart-row { grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
+      .cart-row .cart-item-copy { grid-column: 1 / -1; }
+    }
+    @media (max-width: 390px) {
+      .customer-details { grid-template-columns: minmax(0,1fr); }
+      .special-product { grid-template-columns: minmax(0,1fr); }
+      .form-actions button, .form-actions button.primary { flex-basis: 100%; }
+      .order-catalog { grid-template-columns: minmax(0,1fr); }
+    }
 </style>
 </head>
 
@@ -412,32 +540,96 @@
         <button id="specialTab" class="dashboard-tab" onclick="showAdminSection('special')">Special Customer Pricing</button><button id="customersTab" class="dashboard-tab" onclick="showAdminSection('customers')">Manage Customers</button><button id="createTab" class="dashboard-tab" onclick="showAdminSection('create')">Create Order</button></div>
       </section>
       <section id="profitSection" class="dashboard-section"><div class="card"><h2>Profit &amp; Sales</h2><p>Delivered orders, grouped by order date (New York time). Gross profit excludes overhead and taxes.</p><label>Period</label><select id="profitPeriod" onchange="loadProfit()"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom dates</option></select><label>From</label><input type="date" id="profitFrom" onchange="loadProfit()"><label>To</label><input type="date" id="profitTo" onchange="loadProfit()"><button class="primary" onclick="loadProfit()">Refresh</button><div id="profitResults" role="status"></div></div></section>
-      <section id="specialSection" class="dashboard-section"><div class="card"><h2>Special Customer Pricing</h2><p>Prices apply only to the selected website login. Minimum order: $200. Removing a special price restores the regular price.</p><label for="specialCustomer">Customer login</label><select id="specialCustomer" onchange="loadSpecialPrices()"></select><button type="button" onclick="loadSpecialCustomers()">Refresh accounts</button><label for="specialSearch">Search products</label><input id="specialSearch" placeholder="Product name or category" oninput="renderSpecialPrices()"><label for="specialCategory">Filter by category</label><select id="specialCategory" onchange="renderSpecialPrices()"><option value="">All categories</option></select><p>Open a category to view its products and pictures.</p><p id="specialMessage" role="status"></p><div id="specialList"></div></div></section><section id="customersSection" class="dashboard-section">
-<div class="card"><h2>Create Customer Login Account</h2>
-<p>Create an approved website login, then save the customer's business details below.</p>
-<form id="createLoginForm"><label>Customer email</label><input id="customerLoginEmail" type="email" autocomplete="off" required>
-<label>Initial password (at least 12 characters)</label><input id="customerLoginPassword" type="password" minlength="12" autocomplete="new-password" required>
-<button class="primary" type="submit">Create Customer Account</button></form><p id="createLoginMessage" role="status"></p></div>
-<div class="card"><h2 id="customerFormTitle">Create / link customer profile</h2>
-<form id="customerForm">
-<label for="profileLogin">Customer login email</label><select id="profileLogin" name="login_user_id"><option value="">No website login (regular prices)</option></select>
-<p id="profileLoginHint">Choose the same email used in Special Customer Pricing to connect this business to that account.</p>
-<label>Business name *</label><input name="company_name" required>
-<label>Contact name</label><input name="customer_name">
-<label>Phone *</label><input name="phone" type="tel" required>
-<label>Order contact email (optional for customers without a login)</label><input name="order_email" type="email">
-<h3>U.S. delivery address</h3><label>Country</label><input value="United States" disabled>
-<label>Street address *</label><input name="address_line1" required>
-<label>Suite, unit, floor</label><input name="address_line2">
-<label>City *</label><input name="city" required>
-<label>State *</label><select name="state" id="usStates" required></select>
-<label>ZIP code *</label><input name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required>
-<button class="primary" id="saveCustomer" type="submit" disabled>Save Customer</button>
-<button type="button" onclick="resetCustomerForm()">New / Cancel</button></form><p id="customerMessage" role="status"></p></div>
-<div class="card"><h2>Customers &amp; login accounts</h2>
-<input id="customerSearch" placeholder="Search business, login email, phone or city" oninput="renderCustomers()">
-<div id="customerList"></div></div></section>
-      <section id="createSection" class="dashboard-section"><div class="card"><h2>Create Order</h2><label for="orderCustomerSearch">Find customer by business or email</label><input id="orderCustomerSearch" placeholder="Search customers" oninput="filterOrderCustomers()"><label for="orderCustomer">Customer</label><select id="orderCustomer" onchange="showDelivery()"></select><p id="delivery" style="white-space:pre-line"></p><p id="orderPricingStatus" role="status"></p><h3>Browse categories</h3><div id="orderCategories" class="order-categories" aria-label="Product categories"></div><label for="orderProductSearch">Search products</label><input id="orderProductSearch" placeholder="Search by product name or category" oninput="renderOrderProducts()"><p id="catalogStatus" role="status"></p><div id="orderCatalog" class="order-catalog"></div><h3>Your order</h3><div id="cart"></div><h3 id="cartTotal">Total: $0.00</h3><button class="primary" id="submitOrder" onclick="placeOrder()">Place Order</button><p id="orderMessage" role="status"></p></div></section>
+      <section id="specialSection" class="dashboard-section">
+        <div class="card">
+          <h2>Special Customer Pricing</h2>
+          <p class="section-description">Prices apply only to the selected website login. Minimum order: $200. Removing a special price restores the regular price.</p>
+          <div class="special-account-row">
+            <div class="field"><label for="specialCustomer">Customer login</label><select id="specialCustomer" onchange="loadSpecialPrices()"></select></div>
+            <button class="secondary-btn" type="button" onclick="loadSpecialCustomers()">Refresh accounts</button>
+          </div>
+          <p id="specialAccountPreview" aria-live="polite"></p>
+          <div class="field-grid special-filters">
+            <div class="field"><label for="specialSearch">Search products</label><input id="specialSearch" placeholder="Product name or category" oninput="renderSpecialPrices()"></div>
+            <div class="field"><label for="specialCategory">Filter by category</label><select id="specialCategory" onchange="renderSpecialPrices()"><option value="">All categories</option></select></div>
+          </div>
+          <p class="field-note">Open a category to view products and pictures.</p>
+          <p id="specialMessage" class="form-feedback" role="status"></p>
+          <div id="specialList"></div>
+        </div>
+      </section>
+      <section id="customersSection" class="dashboard-section">
+        <div class="card">
+          <h2>Create Customer Login Account</h2>
+          <p class="section-description">Create an approved website login, then save the customer's business details below.</p>
+          <form id="createLoginForm">
+            <div class="field-grid">
+              <div class="field"><label for="customerLoginEmail">Customer email</label><input id="customerLoginEmail" type="email" autocomplete="off" required></div>
+              <div class="field"><label for="customerLoginPassword">Initial password (at least 12 characters)</label><input id="customerLoginPassword" type="password" minlength="12" autocomplete="new-password" required></div>
+            </div>
+            <div class="form-actions"><button class="primary" type="submit">Create Customer Account</button></div>
+          </form>
+          <p id="createLoginMessage" class="form-feedback" role="status"></p>
+        </div>
+        <div class="card">
+          <h2 id="customerFormTitle">Create / link customer profile</h2>
+          <form id="customerForm">
+            <div class="field-grid">
+              <div class="field full">
+                <label for="profileLogin">Customer login email</label><select id="profileLogin" name="login_user_id"><option value="">No website login (regular prices)</option></select>
+                <p id="profileLoginHint" class="field-note">Choose the same email used in Special Customer Pricing to link this business to that account.</p>
+              </div>
+              <div class="field"><label for="profileCompany">Business name *</label><input id="profileCompany" name="company_name" required></div>
+              <div class="field"><label for="profileContact">Contact name</label><input id="profileContact" name="customer_name"></div>
+              <div class="field"><label for="profilePhone">Phone *</label><input id="profilePhone" name="phone" type="tel" required></div>
+              <div class="field"><label for="profileEmail">Order contact email (optional for customers without a login)</label><input id="profileEmail" name="order_email" type="email"></div>
+            </div>
+            <h3>U.S. delivery address</h3>
+            <div class="field-grid">
+              <div class="field"><label for="profileCountry">Country</label><input id="profileCountry" value="United States" disabled></div>
+              <div class="field"><label for="profileStreet">Street address *</label><input id="profileStreet" name="address_line1" required></div>
+              <div class="field"><label for="profileSuite">Suite, unit, floor</label><input id="profileSuite" name="address_line2"></div>
+              <div class="field"><label for="profileCity">City *</label><input id="profileCity" name="city" required></div>
+              <div class="field"><label for="usStates">State *</label><select name="state" id="usStates" required></select></div>
+              <div class="field"><label for="profileZip">ZIP code *</label><input id="profileZip" name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required></div>
+            </div>
+            <div class="form-actions">
+              <button class="primary" id="saveCustomer" type="submit" disabled>Save Customer</button>
+              <button class="secondary-btn" type="button" onclick="resetCustomerForm()">New / Cancel</button>
+            </div>
+          </form>
+          <p id="customerMessage" class="form-feedback" role="status"></p>
+        </div>
+        <div class="card">
+          <h2>Customers &amp; login accounts</h2>
+          <div class="field"><label for="customerSearch">Find a customer</label><input id="customerSearch" placeholder="Search business, login email, phone or city" oninput="renderCustomers()"></div>
+          <div id="customerList" style="margin-top:16px"></div>
+        </div>
+      </section>
+      <section id="createSection" class="dashboard-section">
+        <div class="card">
+          <h2>Create Order</h2>
+          <div class="field-grid">
+            <div class="field"><label for="orderCustomerSearch">Find customer by business or email</label><input id="orderCustomerSearch" placeholder="Search customers" oninput="filterOrderCustomers()"></div>
+            <div class="field"><label for="orderCustomer">Customer</label><select id="orderCustomer" onchange="showDelivery()"></select></div>
+          </div>
+          <p id="delivery" class="order-delivery"></p>
+          <p id="orderPricingStatus" class="pricing-feedback" role="status"></p>
+        </div>
+        <div class="card">
+          <h2>Products</h2>
+          <h3>Browse categories</h3><div id="orderCategories" class="order-categories" aria-label="Product categories"></div>
+          <div class="field"><label for="orderProductSearch">Search products</label><input id="orderProductSearch" placeholder="Search by product name or category" oninput="renderOrderProducts()"></div>
+          <p id="catalogStatus" role="status"></p><div id="orderCatalog" class="order-catalog"></div>
+        </div>
+        <div class="card">
+          <h2>Your order</h2>
+          <div id="cart" class="cart-list"></div>
+          <h3 id="cartTotal">Total: $0.00</h3>
+          <button class="primary" id="submitOrder" onclick="placeOrder()" type="button">Place Order</button>
+          <p id="orderMessage" class="form-feedback" role="status"></p>
+        </div>
+      </section>
       <section
         id="ordersSection"
         class="dashboard-section active"
@@ -642,7 +834,7 @@
 
       document.getElementById("orders").innerHTML = "";
       document.getElementById("products").innerHTML = "";
-      el("profitResults").replaceChildren(); clearForm(); profitRequest++; specialRequest++; specialProducts=[]; specialPrices.clear(); specialReady=false; el("specialCustomer").replaceChildren(); el("specialList").replaceChildren(); el("specialMessage").textContent="";
+      el("profitResults").replaceChildren(); clearForm(); profitRequest++; specialRequest++; specialProducts=[]; specialPrices.clear(); specialReady=false; el("specialCustomer").replaceChildren(); el("specialAccountPreview").textContent=""; el("specialList").replaceChildren(); el("specialMessage").textContent="";
     }
 
     async function showAdmin() {
@@ -1445,19 +1637,41 @@ function filterOrderCustomers(preferred=el('orderCustomer').value){
 }
 function renderCustomers(){
   const root=el('customerList');root.replaceChildren();const q=el('customerSearch').value.trim().toLowerCase();
+  function badge(status){
+    const b=document.createElement('span'),state=String(status||'').toLowerCase();
+    b.className='account-badge'+(['approved','suspended','declined'].includes(state)?' '+state:'');
+    b.textContent=state?state.charAt(0).toUpperCase()+state.slice(1):'No login';
+    return b;
+  }
+  function head(title,status){
+    const h=document.createElement('div');h.className='customer-card-head';
+    const t=document.createElement('strong');t.className='customer-card-title';t.textContent=title;
+    h.append(t,badge(status));return h;
+  }
+  function detail(label,value,full=false){
+    const block=document.createElement('div');if(full)block.className='full';
+    const dt=document.createElement('dt');dt.textContent=label;
+    const dd=document.createElement('dd');dd.textContent=value||'Not provided';
+    block.append(dt,dd);return block;
+  }
   for(const c of customers.filter(c=>customerSearchText(c).includes(q))){
-    const a=customerAccount(c), d=document.createElement('div');d.className='product';
-    const title=document.createElement('strong');title.textContent=c.company_name;
-    const t=document.createElement('p');t.style.whiteSpace='pre-line';t.textContent=[c.customer_name,c.phone,[c.address_line1,c.address_line2,c.city,c.state,c.zip_code].filter(Boolean).join(', '),a?'Login: '+accountLabel(a):'No linked login — regular prices'].filter(Boolean).join('\n');
-    const edit=document.createElement('button');edit.textContent='Edit / link customer';edit.onclick=()=>editCustomer(c);
-    const b=document.createElement('button');b.textContent='Create Order';b.onclick=()=>showAdminSection('create',c.id);
-    d.append(title,t,edit,b);
-    if(a){const pricing=document.createElement('button');pricing.textContent='Special prices';pricing.onclick=()=>{showAdminSection('special',a.user_id);};d.append(pricing);}
-    root.append(d);
+    const a=customerAccount(c),d=document.createElement('article');d.className='customer-card';
+    const details=document.createElement('dl');details.className='customer-details';
+    const address=[[c.address_line1,c.address_line2].filter(Boolean).join(', '),[c.city,c.state,c.zip_code].filter(Boolean).join(', ')].filter(Boolean).join('\n');
+    details.append(detail('Contact',c.customer_name),detail('Phone',c.phone),detail('Delivery address',address,true),detail('Website login',a?a.email:'No linked login — regular prices',true));
+    const actions=document.createElement('div');actions.className='customer-actions';
+    const edit=document.createElement('button');edit.type='button';edit.className='secondary-btn';edit.textContent='Edit / link customer';edit.onclick=()=>editCustomer(c);
+    const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='Create Order';b.onclick=()=>showAdminSection('create',c.id);
+    actions.append(edit,b);
+    if(a){const pricing=document.createElement('button');pricing.type='button';pricing.className='secondary-btn';pricing.textContent='Special prices';pricing.onclick=()=>{showAdminSection('special',a.user_id);};actions.append(pricing);}
+    d.append(head(c.company_name||'Unnamed customer',a?.status),details,actions);root.append(d);
   }
   for(const a of loginAccounts.filter(a=>!customers.some(c=>c.login_user_id===a.user_id)&&accountLabel(a).toLowerCase().includes(q))){
-    const d=document.createElement('div');d.className='product';const t=document.createElement('p');t.textContent=accountLabel(a)+' — business profile not yet saved';
-    const b=document.createElement('button');b.textContent='Add business details';b.onclick=()=>{resetCustomerForm(a.user_id);el('customerFormTitle').scrollIntoView({behavior:'smooth'});};d.append(t,b);root.append(d);
+    const d=document.createElement('article');d.className='customer-card';
+    const t=document.createElement('p');t.textContent='Business profile not yet saved.';
+    const actions=document.createElement('div');actions.className='customer-actions';
+    const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='Add business details';b.onclick=()=>{resetCustomerForm(a.user_id);el('customerFormTitle').scrollIntoView({behavior:'smooth'});};
+    actions.append(b);d.append(head(a.email,a.status),t,actions);root.append(d);
   }
   if(!root.childElementCount)root.textContent='No matching customers.';
 }
@@ -1529,10 +1743,14 @@ function renderOrderProducts(){
     const fallback=()=>{const d=document.createElement('div');d.className='catalog-placeholder';d.textContent='No photo available';return d;};
     let url;try{url=new URL(p.image_url);if(!['https:','http:'].includes(url.protocol))url=null;}catch{}
     if(url){const img=document.createElement('img');img.loading='lazy';img.alt=p.name||'Product';img.src=url.href;img.onerror=()=>img.replaceWith(fallback());card.append(img);}else card.append(fallback());
-    const name=document.createElement('strong');name.textContent=p.name||'Unnamed product';
+    const name=document.createElement('strong');name.className='catalog-product-name';name.textContent=p.name||'Unnamed product';
     const effective=priceFor(p), isSpecial=orderSpecialPrices.has(String(p.id)), priced=validPrice(effective);
-    const price=document.createElement('div');price.className='catalog-price';price.textContent=priced?formatMoney(effective)+(isSpecial?' — Special price':''):'Price pending';
-    if(isSpecial&&validPrice(p.price)){const regular=document.createElement('small');regular.style.display='block';regular.textContent='Regular: '+formatMoney(p.price);price.append(regular);}
+    const price=document.createElement('div');price.className='catalog-price';
+    const amount=document.createElement('span');amount.className='catalog-price-amount';amount.textContent=priced?formatMoney(effective):'Price pending';price.append(amount);
+    if(isSpecial){
+      const badge=document.createElement('span');badge.className='catalog-price-badge';badge.textContent='Special price';price.append(badge);
+      if(validPrice(p.price)){const regular=document.createElement('span');regular.className='catalog-regular-price';regular.textContent='Regular: '+formatMoney(p.price);price.append(regular);}
+    }
     const label=document.createElement('label');label.textContent='Boxes';const qty=document.createElement('input');qty.type='number';qty.min='1';qty.max='100000';qty.step='1';qty.value='1';qty.disabled=!priced;label.append(qty);
     const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent='Add to order';btn.disabled=!priced||submittingOrder;btn.onclick=()=>addOrderItem(p,Number(qty.value));
     card.append(name,price,label,btn);root.append(card);
@@ -1548,7 +1766,17 @@ function addOrderItem(p,q){
 }
 function cartTotal(){return Math.round(cart.reduce((n,x)=>n+x.price*x.quantity,0)*100)/100;}
 function renderCart(){
-  el('cart').replaceChildren();cart.forEach((x,i)=>{const d=document.createElement('div');d.className='product';d.textContent=x.name+' × '+x.quantity+' @ '+formatMoney(x.price)+(orderSpecialPrices.has(String(x.product_id))?' (special)':'')+' = '+formatMoney(x.price*x.quantity)+' ';const b=document.createElement('button');b.textContent='Remove';b.disabled=submittingOrder;b.onclick=()=>{cart.splice(i,1);renderCart();};d.append(b);el('cart').append(d);});
+  el('cart').replaceChildren();
+  if(!cart.length){const empty=document.createElement('p');empty.className='empty';empty.textContent='No products added yet.';el('cart').append(empty);}
+  cart.forEach((x,i)=>{
+    const d=document.createElement('div');d.className='cart-row';
+    const copy=document.createElement('div');copy.className='cart-item-copy';
+    const name=document.createElement('div');name.className='cart-item-name';name.textContent=x.name;
+    const info=document.createElement('div');info.className='cart-item-info';info.textContent=x.quantity+' × '+formatMoney(x.price)+(orderSpecialPrices.has(String(x.product_id))?' (special price)':'');
+    const total=document.createElement('span');total.className='cart-item-total';total.textContent=formatMoney(x.price*x.quantity);
+    const b=document.createElement('button');b.type='button';b.className='secondary-btn';b.textContent='Remove';b.disabled=submittingOrder;b.onclick=()=>{cart.splice(i,1);renderCart();};
+    copy.append(name,info);d.append(copy,total,b);el('cart').append(d);
+  });
   el('cartTotal').textContent='Total: '+formatMoney(cartTotal())+(cartTotal()<200?' — $200 minimum':'');
   el('submitOrder').disabled=!orderPriceReady||!catalogReady||!cart.length||cartTotal()<200||submittingOrder;
 }
@@ -1583,7 +1811,7 @@ const specialCompare=(a,b)=>String(a).localeCompare(String(b),undefined,{sensiti
 const specialOpen=new Set();
 async function loadSpecialCustomers(preferredLogin){
  const req=++specialRequest, sel=el('specialCustomer'), old=preferredLogin||sel.value;
- sel.replaceChildren(new Option('Loading accounts…','')); el('specialList').replaceChildren(); specialProducts=[]; specialPrices.clear(); specialReady=false;
+ sel.replaceChildren(new Option('Loading accounts…','')); el('specialAccountPreview').textContent=''; el('specialList').replaceChildren(); specialProducts=[]; specialPrices.clear(); specialReady=false;
  try{
   const [accounts,products,businesses]=await Promise.all([readPages('gans_customer_access','*','user_id'),readPages('products','id,name,category,price,image_url','id'),readPages('gans_business_customers','id,company_name,login_user_id','id')]);
   if(req!==specialRequest)return;
@@ -1599,7 +1827,9 @@ async function loadSpecialCustomers(preferredLogin){
  }catch(e){if(req===specialRequest)el('specialMessage').textContent='Unable to load accounts: '+e.message;}
 }
 async function loadSpecialPrices(){
- const req=++specialRequest, uid=el('specialCustomer').value; specialPrices.clear(); specialReady=false; el('specialList').replaceChildren();
+ const req=++specialRequest, uid=el('specialCustomer').value;
+ const selected=el('specialCustomer').selectedOptions[0];el('specialAccountPreview').textContent=uid&&selected?selected.textContent:'';
+ specialPrices.clear(); specialReady=false; el('specialList').replaceChildren();
  if(!uid){el('specialMessage').textContent='Select a customer login.';return;}
  el('specialMessage').textContent='Loading prices…';
  try{for(let offset=0;;offset+=200){const {data,error}=await supabaseClient.from('gans_customer_prices').select('product_id,special_price').eq('user_id',uid).order('product_id').range(offset,offset+199);if(error)throw error;if(req!==specialRequest)return;data.forEach(x=>specialPrices.set(String(x.product_id),x.special_price));if(data.length<200)break;}
@@ -1617,15 +1847,18 @@ function renderSpecialPrices(){
  section.addEventListener('toggle',()=>{if(!q&&!category){if(section.open)specialOpen.add(c);else specialOpen.delete(c);}});
  groups.get(c).sort((a,b)=>specialCompare(a.name,b.name)).forEach(p=>{
  const key=String(p.id),row=document.createElement('div');row.className='product special-product';
- const title=document.createElement('p');title.textContent=p.name+' | Regular: '+(p.price==null?'Price pending':formatMoney(p.price));
+ const title=document.createElement('strong');title.className='special-product-title';title.textContent=p.name||'Unnamed product';
+ const regular=document.createElement('p');regular.className='special-product-regular';regular.textContent='Regular price: '+(p.price==null?'Price pending':formatMoney(p.price));
  const input=document.createElement('input');input.type='number';input.min='0';input.step='0.01';input.placeholder='Special price';input.value=specialPrices.get(key)??'';input.setAttribute('aria-label','Special price for '+p.name);
- const save=document.createElement('button'),remove=document.createElement('button');save.textContent='Save special price';remove.textContent='Remove special price';remove.disabled=!specialPrices.has(key);
+ const save=document.createElement('button'),remove=document.createElement('button');save.type='button';save.className='primary';remove.type='button';remove.className='secondary-btn';save.textContent='Save special price';remove.textContent='Remove special price';remove.disabled=!specialPrices.has(key);
  async function change(del){if(uid!==el('specialCustomer').value)return;if(!del&&(input.value.trim()===''||!input.checkValidity()||!Number.isFinite(Number(input.value)))){el('specialMessage').textContent='Enter a valid nonnegative price.';return;}save.disabled=remove.disabled=true;try{const result=del?await supabaseClient.from('gans_customer_prices').delete().eq('user_id',uid).eq('product_id',p.id):await supabaseClient.from('gans_customer_prices').upsert({user_id:uid,product_id:p.id,special_price:Number(input.value)},{onConflict:'user_id,product_id'});if(result.error)throw result.error;if(uid!==el('specialCustomer').value)return;await loadSpecialPrices();el('specialMessage').textContent=del?'Special price removed.':'Special price saved.';}catch(e){el('specialMessage').textContent=e.message;}finally{save.disabled=false;remove.disabled=!specialPrices.has(key);}}
  save.onclick=()=>change(false);remove.onclick=()=>change(true);
  const fallback=()=>{const d=document.createElement('div');d.className='catalog-placeholder';d.textContent='No photo available';return d;};
  let url;try{url=new URL(p.image_url);if(!['https:','http:'].includes(url.protocol))url=null;}catch{}
  if(url){const img=document.createElement('img');img.loading='lazy';img.alt=p.name||'Product';img.onerror=()=>img.replaceWith(fallback());img.src=url.href;row.append(img);}else row.append(fallback());
- const info=document.createElement('div');const actions=document.createElement('div');actions.className='actions';actions.append(save,remove);info.append(title,input,actions);row.append(info);section.append(row);
+ const info=document.createElement('div');info.className='special-product-info';
+ const field=document.createElement('label');field.textContent='Special price ($)';field.append(input);
+ const actions=document.createElement('div');actions.className='actions';actions.append(save,remove);info.append(title,regular,field,actions);row.append(info);section.append(row);
  });
  }
 }
