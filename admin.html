@@ -412,8 +412,32 @@
         <button id="specialTab" class="dashboard-tab" onclick="showAdminSection('special')">Special Customer Pricing</button><button id="customersTab" class="dashboard-tab" onclick="showAdminSection('customers')">Manage Customers</button><button id="createTab" class="dashboard-tab" onclick="showAdminSection('create')">Create Order</button></div>
       </section>
       <section id="profitSection" class="dashboard-section"><div class="card"><h2>Profit &amp; Sales</h2><p>Delivered orders, grouped by order date (New York time). Gross profit excludes overhead and taxes.</p><label>Period</label><select id="profitPeriod" onchange="loadProfit()"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom dates</option></select><label>From</label><input type="date" id="profitFrom" onchange="loadProfit()"><label>To</label><input type="date" id="profitTo" onchange="loadProfit()"><button class="primary" onclick="loadProfit()">Refresh</button><div id="profitResults" role="status"></div></div></section>
-      <section id="specialSection" class="dashboard-section"><div class="card"><h2>Special Customer Pricing</h2><p>Prices apply only to the selected website login. Minimum order: $200. Removing a special price restores the regular price.</p><label for="specialCustomer">Customer login</label><select id="specialCustomer" onchange="loadSpecialPrices()"></select><button type="button" onclick="loadSpecialCustomers()">Refresh accounts</button><label for="specialSearch">Search products</label><input id="specialSearch" placeholder="Product name or category" oninput="renderSpecialPrices()"><label for="specialCategory">Filter by category</label><select id="specialCategory" onchange="renderSpecialPrices()"><option value="">All categories</option></select><p>Open a category to view its products and pictures.</p><p id="specialMessage" role="status"></p><div id="specialList"></div></div></section><section id="customersSection" class="dashboard-section"><div class="card"><h2>Create Customer Login Account</h2><p>Create an approved website login for a customer whose email you have verified.</p><form id="createLoginForm"><label>Customer email</label><input id="customerLoginEmail" type="email" autocomplete="off" required><label>Initial password (at least 12 characters)</label><input id="customerLoginPassword" type="password" minlength="12" autocomplete="new-password" required><button class="primary" type="submit">Create Customer Account</button></form><p id="createLoginMessage" role="status"></p></div><div class="card"><h2>Create Customer</h2><form id="customerForm"><label>Business name *</label><input name="company_name" required><label>Contact name</label><input name="customer_name"><label>Phone *</label><input name="phone" type="tel" required><label>Email (optional, not a login)</label><input name="order_email" type="email"><h2>U.S. delivery address</h2><label>Country</label><input value="United States" disabled><label>Street address *</label><input name="address_line1" required><label>Suite, unit, floor</label><input name="address_line2"><label>City *</label><input name="city" required><label>State *</label><select name="state" id="usStates" required></select><label>ZIP code *</label><input name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required><button class="primary">Save Customer</button></form><p id="customerMessage" role="status"></p></div><div class="card"><h2>Customers</h2><input id="customerSearch" placeholder="Search business or phone" oninput="renderCustomers()"><div id="customerList"></div></div></section>
-      <section id="createSection" class="dashboard-section"><div class="card"><h2>Create Order</h2><label>Customer</label><select id="orderCustomer" onchange="showDelivery()"></select><p id="delivery"></p><h3>Browse categories</h3><div id="orderCategories" class="order-categories" aria-label="Product categories"></div><label for="orderProductSearch">Search products</label><input id="orderProductSearch" placeholder="Search by product name or category" oninput="renderOrderProducts()"><p id="catalogStatus" role="status"></p><div id="orderCatalog" class="order-catalog"></div><h3>Your order</h3><div id="cart"></div><h3 id="cartTotal">Total: $0.00</h3><button class="primary" id="submitOrder" onclick="placeOrder()">Place Order</button><p id="orderMessage" role="status"></p></div></section>
+      <section id="specialSection" class="dashboard-section"><div class="card"><h2>Special Customer Pricing</h2><p>Prices apply only to the selected website login. Minimum order: $200. Removing a special price restores the regular price.</p><label for="specialCustomer">Customer login</label><select id="specialCustomer" onchange="loadSpecialPrices()"></select><button type="button" onclick="loadSpecialCustomers()">Refresh accounts</button><label for="specialSearch">Search products</label><input id="specialSearch" placeholder="Product name or category" oninput="renderSpecialPrices()"><label for="specialCategory">Filter by category</label><select id="specialCategory" onchange="renderSpecialPrices()"><option value="">All categories</option></select><p>Open a category to view its products and pictures.</p><p id="specialMessage" role="status"></p><div id="specialList"></div></div></section><section id="customersSection" class="dashboard-section">
+<div class="card"><h2>Create Customer Login Account</h2>
+<p>Create an approved website login, then save the customer's business details below.</p>
+<form id="createLoginForm"><label>Customer email</label><input id="customerLoginEmail" type="email" autocomplete="off" required>
+<label>Initial password (at least 12 characters)</label><input id="customerLoginPassword" type="password" minlength="12" autocomplete="new-password" required>
+<button class="primary" type="submit">Create Customer Account</button></form><p id="createLoginMessage" role="status"></p></div>
+<div class="card"><h2 id="customerFormTitle">Create / link customer profile</h2>
+<form id="customerForm">
+<label for="profileLogin">Customer login email</label><select id="profileLogin" name="login_user_id"><option value="">No website login (regular prices)</option></select>
+<p id="profileLoginHint">Choose the same email used in Special Customer Pricing to connect this business to that account.</p>
+<label>Business name *</label><input name="company_name" required>
+<label>Contact name</label><input name="customer_name">
+<label>Phone *</label><input name="phone" type="tel" required>
+<label>Order contact email (optional for customers without a login)</label><input name="order_email" type="email">
+<h3>U.S. delivery address</h3><label>Country</label><input value="United States" disabled>
+<label>Street address *</label><input name="address_line1" required>
+<label>Suite, unit, floor</label><input name="address_line2">
+<label>City *</label><input name="city" required>
+<label>State *</label><select name="state" id="usStates" required></select>
+<label>ZIP code *</label><input name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required>
+<button class="primary" id="saveCustomer" type="submit" disabled>Save Customer</button>
+<button type="button" onclick="resetCustomerForm()">New / Cancel</button></form><p id="customerMessage" role="status"></p></div>
+<div class="card"><h2>Customers &amp; login accounts</h2>
+<input id="customerSearch" placeholder="Search business, login email, phone or city" oninput="renderCustomers()">
+<div id="customerList"></div></div></section>
+      <section id="createSection" class="dashboard-section"><div class="card"><h2>Create Order</h2><label for="orderCustomerSearch">Find customer by business or email</label><input id="orderCustomerSearch" placeholder="Search customers" oninput="filterOrderCustomers()"><label for="orderCustomer">Customer</label><select id="orderCustomer" onchange="showDelivery()"></select><p id="delivery" style="white-space:pre-line"></p><p id="orderPricingStatus" role="status"></p><h3>Browse categories</h3><div id="orderCategories" class="order-categories" aria-label="Product categories"></div><label for="orderProductSearch">Search products</label><input id="orderProductSearch" placeholder="Search by product name or category" oninput="renderOrderProducts()"><p id="catalogStatus" role="status"></p><div id="orderCatalog" class="order-catalog"></div><h3>Your order</h3><div id="cart"></div><h3 id="cartTotal">Total: $0.00</h3><button class="primary" id="submitOrder" onclick="placeOrder()">Place Order</button><p id="orderMessage" role="status"></p></div></section>
       <section
         id="ordersSection"
         class="dashboard-section active"
@@ -608,7 +632,7 @@
 
     async function logout() {
       await supabaseClient.auth.signOut({ scope: "local" });
-      customers=[]; orderProducts=[]; cart=[]; catalogRequest++; selectedOrderCategory=null; el("orderProductSearch").value=""; el("orderCategories").replaceChildren(); el("orderCatalog").replaceChildren(); el("catalogStatus").textContent=""; renderCustomers(); renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset(); document.getElementById("createLoginForm").reset(); document.getElementById("createLoginMessage").textContent="";
+      customers=[]; loginAccounts=[]; customersReady=false; customerRequest++; orderPriceRequest++; orderPriceReady=false; activeOrderCustomer=''; activeOrderLogin=null; orderSpecialPrices.clear(); editingCustomer=null; el('orderPricingStatus').textContent=''; el('orderCustomerSearch').value=''; orderProducts=[]; catalogReady=false; cart=[]; catalogRequest++; selectedOrderCategory=null; el("orderProductSearch").value=""; el("orderCategories").replaceChildren(); el("orderCatalog").replaceChildren(); el("catalogStatus").textContent=""; renderCustomers(); renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset(); document.getElementById("createLoginForm").reset(); document.getElementById("createLoginMessage").textContent="";
 
       document.getElementById("adminArea").style.display =
         "none";
@@ -636,15 +660,15 @@
       loadProducts();
     }
 
-    function showAdminSection(section) {
+    function showAdminSection(section, preferredCustomer) {
       for(const name of ['orders','products','customers','create','profit','special']) {
         document.getElementById(name+'Section').classList.toggle('active',name===section);
         document.getElementById(name+'Tab').classList.toggle('active',name===section);
       }
-      if(section==='customers'||section==='create') loadCustomers();
+      if(section==='customers'||section==='create') loadCustomers(preferredCustomer);
       if(section==='create') loadOrderProducts();
       if(section==='profit') loadProfit();
-      if(section==='special') loadSpecialCustomers();
+      if(section==='special') loadSpecialCustomers(preferredCustomer);
     }
     async function fetchAllOrders() {
       const allOrders = [];
@@ -1341,15 +1365,135 @@ const el=id=>document.getElementById(id);
 let customers=[],orderProducts=[],cart=[];
 const states='Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming|District of Columbia'.split('|');
 el('usStates').add(new Option('Select state','')); states.forEach(x=>el('usStates').add(new Option(x,x)));
-el('customerForm').onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector('button');btn.disabled=true;try{const row=Object.fromEntries(new FormData(e.target));for(const k in row)row[k]=row[k].trim();const {error}=await supabaseClient.from('gans_business_customers').insert(row);if(error)throw error;e.target.reset();el('customerMessage').textContent='Customer saved.';await loadCustomers();}catch(err){el('customerMessage').textContent=err.message;}finally{btn.disabled=false;}};
-async function loadCustomers(){const {data,error}=await supabaseClient.from('gans_business_customers').select('*').order('company_name');if(error){el('customerMessage').textContent=error.message;el('orderMessage').textContent=error.message;return;}customers=data;renderCustomers();const old=el('orderCustomer').value;el('orderCustomer').replaceChildren(new Option('Select customer',''));customers.forEach(c=>el('orderCustomer').add(new Option(c.company_name+' — '+c.city,c.id)));el('orderCustomer').value=old;showDelivery();}
-function renderCustomers(){el('customerList').replaceChildren();const q=el('customerSearch').value.toLowerCase();customers.filter(c=>[c.company_name,c.phone,c.city].join(' ').toLowerCase().includes(q)).forEach(c=>{const d=document.createElement('div');d.className='product';const t=document.createElement('p');t.textContent=c.company_name+' | '+c.phone+' | '+c.address_line1+', '+c.city+', '+c.state+' '+c.zip_code;const b=document.createElement('button');b.textContent='Create Order';b.onclick=async()=>{showAdminSection('create');await loadCustomers();el('orderCustomer').value=c.id;showDelivery();};d.append(t,b);el('customerList').append(d);});}
-function showDelivery(){const c=customers.find(c=>c.id===el('orderCustomer').value);el('delivery').textContent=c?[c.address_line1,c.address_line2,c.city,c.state,c.zip_code].filter(Boolean).join(', '):'';}
+let loginAccounts=[], customersReady=false, customerRequest=0, editingCustomer=null;
+let orderPriceRequest=0, orderPriceReady=false, activeOrderCustomer='', activeOrderLogin=null;
+let orderSpecialPrices=new Map(), submittingOrder=false;
+const accountFor=id=>loginAccounts.find(a=>String(a.user_id)===String(id));
+const customerFor=id=>customers.find(c=>String(c.id)===String(id));
+const customerAccount=c=>c?.login_user_id?accountFor(c.login_user_id):null;
+const accountLabel=a=>a.email+' — '+a.status;
+function profileOptions(preferred=''){
+  const sel=el('profileLogin');sel.replaceChildren(new Option('No website login (regular prices)',''));
+  for(const a of loginAccounts){
+    const owner=customers.find(c=>c.login_user_id===a.user_id && c.id!==editingCustomer);
+    const opt=new Option(accountLabel(a)+(owner?' — linked to '+owner.company_name:''),a.user_id);
+    opt.disabled=Boolean(owner);sel.add(opt);
+  }
+  if([...sel.options].some(o=>o.value===preferred&&!o.disabled))sel.value=preferred;
+}
+function resetCustomerForm(preferred=''){
+  editingCustomer=null;el('customerForm').reset();el('customerFormTitle').textContent='Create / link customer profile';
+  el('saveCustomer').textContent='Save Customer';profileOptions(preferred);
+  if(preferred)el('customerForm').elements.order_email.value=accountFor(preferred)?.email||'';
+  el('customerMessage').textContent='';
+}
+function editCustomer(c){
+  editingCustomer=c.id;el('customerFormTitle').textContent='Edit / link '+c.company_name;
+  el('saveCustomer').textContent='Save Changes';profileOptions(c.login_user_id||'');
+  for(const k of ['company_name','customer_name','phone','order_email','address_line1','address_line2','city','state','zip_code'])el('customerForm').elements[k].value=c[k]||'';
+  el('customerMessage').textContent='';el('customerFormTitle').scrollIntoView({behavior:'smooth'});
+}
+el('profileLogin').onchange=()=>{
+  const a=accountFor(el('profileLogin').value);
+  if(a)el('customerForm').elements.order_email.value=a.email;
+};
+el('customerForm').onsubmit=async e=>{
+  e.preventDefault();if(!customersReady)return;
+  const btn=el('saveCustomer');btn.disabled=true;
+  try{
+    const row=Object.fromEntries(new FormData(e.target));for(const k in row)row[k]=row[k].trim();
+    row.login_user_id=row.login_user_id||null;
+    const a=row.login_user_id?accountFor(row.login_user_id):null;
+    if(row.login_user_id&&!a)throw Error('Select a valid login account.');
+    if(a)row.order_email=a.email;
+    if(editingCustomer){
+      const result=await supabaseClient.from('gans_business_customers').update(row).eq('id',editingCustomer).select('id').single();if(result.error)throw result.error;
+    }else{
+      const result=await supabaseClient.from('gans_business_customers').insert(row).select('id').single();if(result.error)throw result.error;
+    }
+    resetCustomerForm();await loadCustomers();el('customerMessage').textContent='Customer profile saved'+(a?' and linked to '+a.email:'.');
+  }catch(err){el('customerMessage').textContent=err.message;}finally{btn.disabled=!customersReady;}
+};
+async function loadCustomers(preferredCustomer){
+  const request=++customerRequest, previous=el('orderCustomer').value, chosenLogin=el('profileLogin').value;
+  customersReady=false;el('saveCustomer').disabled=true;el('orderCustomer').disabled=true;
+  orderPriceReady=false;orderPriceRequest++;renderOrderProducts();renderCart();
+  try{
+    const [rows,accounts]=await Promise.all([readPages('gans_business_customers','*','id'),readPages('gans_customer_access','user_id,email,status','user_id')]);
+    if(request!==customerRequest)return false;
+    customers=rows.sort((a,b)=>String(a.company_name).localeCompare(String(b.company_name)));
+    loginAccounts=accounts.sort((a,b)=>String(a.email).localeCompare(String(b.email)));
+    customersReady=true;el('saveCustomer').disabled=false;profileOptions(chosenLogin);renderCustomers();
+    if(preferredCustomer)el('orderCustomerSearch').value='';
+    filterOrderCustomers(preferredCustomer||previous);el('orderCustomer').disabled=false;
+    await showDelivery();return true;
+  }catch(error){
+    if(request!==customerRequest)return false;
+    customersReady=false;el('customerMessage').textContent='Could not load customer accounts: '+error.message;el('orderPricingStatus').textContent='Could not load customers: '+error.message;renderCart();return false;
+  }
+}
+function customerSearchText(c){return [c.company_name,c.customer_name,c.phone,c.city,c.order_email,customerAccount(c)?.email].filter(Boolean).join(' ').toLowerCase();}
+function filterOrderCustomers(preferred=el('orderCustomer').value){
+  const q=el('orderCustomerSearch').value.trim().toLowerCase(),sel=el('orderCustomer');
+  sel.replaceChildren(new Option('Select customer',''));
+  for(const c of customers){
+    if(!customerSearchText(c).includes(q)&&String(c.id)!==String(preferred))continue;
+    const a=customerAccount(c);
+    sel.add(new Option(c.company_name+' — '+(a?.email||'No login')+' — '+c.city,c.id));
+  }
+  if([...sel.options].some(o=>o.value===preferred))sel.value=preferred;
+}
+function renderCustomers(){
+  const root=el('customerList');root.replaceChildren();const q=el('customerSearch').value.trim().toLowerCase();
+  for(const c of customers.filter(c=>customerSearchText(c).includes(q))){
+    const a=customerAccount(c), d=document.createElement('div');d.className='product';
+    const title=document.createElement('strong');title.textContent=c.company_name;
+    const t=document.createElement('p');t.style.whiteSpace='pre-line';t.textContent=[c.customer_name,c.phone,[c.address_line1,c.address_line2,c.city,c.state,c.zip_code].filter(Boolean).join(', '),a?'Login: '+accountLabel(a):'No linked login — regular prices'].filter(Boolean).join('\n');
+    const edit=document.createElement('button');edit.textContent='Edit / link customer';edit.onclick=()=>editCustomer(c);
+    const b=document.createElement('button');b.textContent='Create Order';b.onclick=()=>showAdminSection('create',c.id);
+    d.append(title,t,edit,b);
+    if(a){const pricing=document.createElement('button');pricing.textContent='Special prices';pricing.onclick=()=>{showAdminSection('special',a.user_id);};d.append(pricing);}
+    root.append(d);
+  }
+  for(const a of loginAccounts.filter(a=>!customers.some(c=>c.login_user_id===a.user_id)&&accountLabel(a).toLowerCase().includes(q))){
+    const d=document.createElement('div');d.className='product';const t=document.createElement('p');t.textContent=accountLabel(a)+' — business profile not yet saved';
+    const b=document.createElement('button');b.textContent='Add business details';b.onclick=()=>{resetCustomerForm(a.user_id);el('customerFormTitle').scrollIntoView({behavior:'smooth'});};d.append(t,b);root.append(d);
+  }
+  if(!root.childElementCount)root.textContent='No matching customers.';
+}
+async function showDelivery(){
+  const req=++orderPriceRequest, id=el('orderCustomer').value, c=customerFor(id), a=customerAccount(c);
+  if(activeOrderCustomer!==id){cart=[];activeOrderCustomer=id;el('orderMessage').textContent='';}
+  activeOrderLogin=c?.login_user_id||null;orderPriceReady=false;orderSpecialPrices=new Map();
+  el('delivery').textContent=c?[c.company_name,c.phone,[c.address_line1,c.address_line2,c.city,c.state,c.zip_code].filter(Boolean).join(', '),a?'Login: '+a.email:'No linked website login'].filter(Boolean).join('\n'):'';
+  el('orderPricingStatus').textContent=c?'Loading customer prices…':'Select a customer to see their prices.';
+  renderOrderProducts();renderCart();
+  if(!c||!customersReady)return;
+  try{
+    if(c.login_user_id&&(!a||a.status!=='approved'))throw Error('This customer login is not approved. Check the linked account before placing an order.');
+    if(a){
+      for(let offset=0;;offset+=200){
+        const {data,error}=await supabaseClient.from('gans_customer_prices').select('product_id,special_price').eq('user_id',a.user_id).order('product_id').range(offset,offset+199);if(error)throw error;if(req!==orderPriceRequest)return;
+        data.forEach(x=>orderSpecialPrices.set(String(x.product_id),x.special_price));if(data.length<200)break;
+      }
+    }
+    if(req!==orderPriceRequest)return;
+    orderPriceReady=true;el('orderPricingStatus').textContent=a?'Special pricing loaded for '+a.email+' ('+orderSpecialPrices.size+' special prices; other products use regular prices).':'Regular pricing — no linked login.';
+    repriceCart();renderOrderProducts();renderCart();
+  }catch(error){if(req===orderPriceRequest){el('orderPricingStatus').textContent=error.message;renderOrderProducts();renderCart();}}
+}
+function priceFor(p){return orderSpecialPrices.has(String(p.id))?orderSpecialPrices.get(String(p.id)):p.price;}
+function validPrice(value){return value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))&&Number(value)>=0;}
+function repriceCart(){
+  if(!orderPriceReady||!orderProducts.length)return;
+  cart=cart.filter(x=>{const p=orderProducts.find(p=>p.id===x.product_id);if(!p||!validPrice(priceFor(p)))return false;x.price=Number(priceFor(p));return true;});
+}
 let selectedOrderCategory = null;
-let catalogRequest = 0;
+let catalogRequest = 0, catalogReady = false;
 const catalogCategory = p => String(p.category || '').trim() || 'Uncategorized';
 async function loadOrderProducts(){
   const request = ++catalogRequest;
+  catalogReady=false;orderProducts=[];renderCart();
   el('catalogStatus').textContent='Loading products...';
   el('orderCatalog').replaceChildren(); el('orderCategories').replaceChildren();
   try {
@@ -1360,9 +1504,9 @@ async function loadOrderProducts(){
       rows.push(...data); if(data.length<200)break;
     }
     if(request!==catalogRequest)return;
-    orderProducts=rows;
+    orderProducts=rows;catalogReady=true;
     if(selectedOrderCategory!==null && selectedOrderCategory!=='' && !rows.some(p=>catalogCategory(p)===selectedOrderCategory))selectedOrderCategory=null;
-    renderOrderCategories();renderOrderProducts();
+    repriceCart();renderOrderCategories();renderOrderProducts();renderCart();
   }catch(err){if(request===catalogRequest)el('catalogStatus').textContent='Could not load products: '+err.message;}
 }
 function renderOrderCategories(){
@@ -1376,6 +1520,7 @@ function renderOrderCategories(){
 }
 function renderOrderProducts(){
   const q=el('orderProductSearch').value.trim().toLowerCase(),root=el('orderCatalog');root.replaceChildren();
+  if(!orderPriceReady||!catalogReady){el('catalogStatus').textContent='Select a customer and wait for pricing to load.';return;}
   if(selectedOrderCategory===null&&!q){el('catalogStatus').textContent='Choose a category above or search for a product.';return;}
   const matches=orderProducts.filter(p=>(!selectedOrderCategory||catalogCategory(p)===selectedOrderCategory)&&[p.name,catalogCategory(p)].join(' ').toLowerCase().includes(q));
   el('catalogStatus').textContent=matches.length+' product(s) found';
@@ -1385,22 +1530,40 @@ function renderOrderProducts(){
     let url;try{url=new URL(p.image_url);if(!['https:','http:'].includes(url.protocol))url=null;}catch{}
     if(url){const img=document.createElement('img');img.loading='lazy';img.alt=p.name||'Product';img.src=url.href;img.onerror=()=>img.replaceWith(fallback());card.append(img);}else card.append(fallback());
     const name=document.createElement('strong');name.textContent=p.name||'Unnamed product';
-    const priced=p.price!==null&&p.price!==undefined&&p.price!==''&&Number.isFinite(Number(p.price))&&Number(p.price)>=0;
-    const price=document.createElement('div');price.className='catalog-price';price.textContent=priced?formatMoney(p.price):'Price pending';
+    const effective=priceFor(p), isSpecial=orderSpecialPrices.has(String(p.id)), priced=validPrice(effective);
+    const price=document.createElement('div');price.className='catalog-price';price.textContent=priced?formatMoney(effective)+(isSpecial?' — Special price':''):'Price pending';
+    if(isSpecial&&validPrice(p.price)){const regular=document.createElement('small');regular.style.display='block';regular.textContent='Regular: '+formatMoney(p.price);price.append(regular);}
     const label=document.createElement('label');label.textContent='Boxes';const qty=document.createElement('input');qty.type='number';qty.min='1';qty.max='100000';qty.step='1';qty.value='1';qty.disabled=!priced;label.append(qty);
-    const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent='Add to order';btn.disabled=!priced;btn.onclick=()=>addOrderItem(p,Number(qty.value));
+    const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent='Add to order';btn.disabled=!priced||submittingOrder;btn.onclick=()=>addOrderItem(p,Number(qty.value));
     card.append(name,price,label,btn);root.append(card);
   }
 }
 function addOrderItem(p,q){
+  if(!orderPriceReady||!catalogReady||submittingOrder||!validPrice(priceFor(p)))return;
   if(!Number.isSafeInteger(q)||q<1||q>100000){alert('Enter a valid quantity from 1 to 100000.');return;}
   const old=cart.find(x=>x.product_id===p.id);
   if(old&&old.quantity+q>100000){alert('Maximum quantity is 100000 per product.');return;}
-  if(old){old.quantity+=q;old.price=Number(p.price);}else cart.push({product_id:p.id,name:p.name,price:Number(p.price),quantity:q});
+  if(old){old.quantity+=q;old.price=Number(priceFor(p));}else cart.push({product_id:p.id,name:p.name,price:Number(priceFor(p)),quantity:q});
   renderCart();el('catalogStatus').textContent=p.name+' added to order.';
 }
-function renderCart(){el('cart').replaceChildren();cart.forEach((x,i)=>{const d=document.createElement('div');d.className='product';d.textContent=x.name+' × '+x.quantity+' = '+formatMoney(x.price*x.quantity)+' ';const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{cart.splice(i,1);renderCart();};d.append(b);el('cart').append(d);});el('cartTotal').textContent='Total: '+formatMoney(cart.reduce((n,x)=>n+x.price*x.quantity,0));}
-async function placeOrder(){if(!el('orderCustomer').value||!cart.length){el('orderMessage').textContent='Select customer and add products.';return;}if(!confirm('Submit this order?'))return;el('submitOrder').disabled=true;try{const {data,error}=await supabaseClient.rpc('gans_place_business_order',{customer_id:el('orderCustomer').value,items:cart.map(({product_id,quantity})=>({product_id,quantity}))});if(error)throw error;cart=[];renderCart();el('orderMessage').textContent='Order saved: '+data;await loadOrders();}catch(err){el('orderMessage').textContent=err.message;}finally{el('submitOrder').disabled=false;}}
+function cartTotal(){return Math.round(cart.reduce((n,x)=>n+x.price*x.quantity,0)*100)/100;}
+function renderCart(){
+  el('cart').replaceChildren();cart.forEach((x,i)=>{const d=document.createElement('div');d.className='product';d.textContent=x.name+' × '+x.quantity+' @ '+formatMoney(x.price)+(orderSpecialPrices.has(String(x.product_id))?' (special)':'')+' = '+formatMoney(x.price*x.quantity)+' ';const b=document.createElement('button');b.textContent='Remove';b.disabled=submittingOrder;b.onclick=()=>{cart.splice(i,1);renderCart();};d.append(b);el('cart').append(d);});
+  el('cartTotal').textContent='Total: '+formatMoney(cartTotal())+(cartTotal()<200?' — $200 minimum':'');
+  el('submitOrder').disabled=!orderPriceReady||!catalogReady||!cart.length||cartTotal()<200||submittingOrder;
+}
+async function placeOrder(){
+  if(!orderPriceReady||!catalogReady||!activeOrderCustomer||activeOrderCustomer!==el('orderCustomer').value||!cart.length||cartTotal()<200||submittingOrder){el('orderMessage').textContent='Select a customer, load prices and reach the $200 minimum.';return;}
+  if(!confirm('Submit this order for '+formatMoney(cartTotal())+'?'))return;
+  const customerId=activeOrderCustomer, loginId=activeOrderLogin;
+  submittingOrder=true;el('orderCustomer').disabled=true;el('orderCustomerSearch').disabled=true;renderCart();renderOrderProducts();
+  try{
+    const {data,error}=await supabaseClient.rpc('gans_place_linked_business_order',{customer_id:customerId,expected_login_id:loginId,items:cart.map(({product_id,quantity,price})=>({product_id,quantity,expected_price:price}))});
+    if(error)throw error;
+    if(activeOrderCustomer===customerId)cart=[];el('orderMessage').textContent='Order saved: '+data;await loadOrders();
+  }catch(err){el('orderMessage').textContent=err.message;if(activeOrderCustomer===customerId)await showDelivery();}
+  finally{submittingOrder=false;el('orderCustomer').disabled=!customersReady;el('orderCustomerSearch').disabled=false;renderCart();renderOrderProducts();}
+}
 
     let profitRequest=0;
     async function readPages(table,columns,key){const rows=[];for(let offset=0;;offset+=200){const {data,error}=await supabaseClient.from(table).select(columns).order(key).range(offset,offset+199);if(error)throw error;rows.push(...data);if(data.length<200)return rows;}}
@@ -1418,11 +1581,11 @@ async function placeOrder(){if(!el('orderCustomer').value||!cart.length){el('ord
 let specialRequest=0,specialProducts=[],specialPrices=new Map(),specialReady=false;
 const specialCompare=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base',numeric:true});
 const specialOpen=new Set();
-async function loadSpecialCustomers(){
- const req=++specialRequest, sel=el('specialCustomer'), old=sel.value;
+async function loadSpecialCustomers(preferredLogin){
+ const req=++specialRequest, sel=el('specialCustomer'), old=preferredLogin||sel.value;
  sel.replaceChildren(new Option('Loading accounts…','')); el('specialList').replaceChildren(); specialProducts=[]; specialPrices.clear(); specialReady=false;
  try{
-  const [accounts,products]=await Promise.all([readPages('gans_customer_access','*','user_id'),readPages('products','id,name,category,price,image_url','id')]);
+  const [accounts,products,businesses]=await Promise.all([readPages('gans_customer_access','*','user_id'),readPages('products','id,name,category,price,image_url','id'),readPages('gans_business_customers','id,company_name,login_user_id','id')]);
   if(req!==specialRequest)return;
   specialProducts=products;
   const filter=el('specialCategory'), previous=filter.value;
@@ -1430,7 +1593,7 @@ async function loadSpecialCustomers(){
   [...new Set(products.map(catalogCategory))].sort(specialCompare).forEach(c=>filter.add(new Option(c,c)));
   if([...filter.options].some(o=>o.value===previous))filter.value=previous;
   sel.replaceChildren(new Option('Select customer login',''));
-  accounts.sort((a,b)=>String(a.email||a.user_id).localeCompare(String(b.email||b.user_id))).forEach(a=>sel.add(new Option((a.email||a.user_id)+' — '+(a.status||''),a.user_id)));
+  accounts.sort((a,b)=>String(a.email||a.user_id).localeCompare(String(b.email||b.user_id))).forEach(a=>{const business=businesses.find(c=>c.login_user_id===a.user_id);sel.add(new Option((business?business.company_name+' — ':'')+(a.email||a.user_id)+' — '+(a.status||''),a.user_id));});
   if(accounts.some(a=>a.user_id===old))sel.value=old;
   await loadSpecialPrices();
  }catch(e){if(req===specialRequest)el('specialMessage').textContent='Unable to load accounts: '+e.message;}
@@ -1478,7 +1641,10 @@ document.getElementById('createLoginForm').addEventListener('submit', async func
     const {data,error} = await supabaseClient.functions.invoke('swift-task', {body:{email:document.getElementById('customerLoginEmail').value.trim(),password:document.getElementById('customerLoginPassword').value}});
     if(error){let detail; try { detail = await error.context.json(); } catch {} throw new Error(detail?.error || error.message);}
     if(!data?.success) throw new Error(data?.error || 'Account creation was not confirmed.');
-    this.reset(); msg.textContent='Customer login created and approved.'; msg.style.color='#86efac';
+    const email=el('customerLoginEmail').value.trim().toLowerCase();this.reset();
+    const loaded=await loadCustomers();const a=loginAccounts.find(x=>String(x.email).toLowerCase()===email);
+    if(loaded&&a){const c=customers.find(x=>x.login_user_id===a.user_id);if(c)editCustomer(c);else resetCustomerForm(a.user_id);el('customerFormTitle').scrollIntoView({behavior:'smooth'});}
+    msg.textContent='Customer login created and approved. '+(loaded&&a?'Now save the linked business details below.':'Refresh Manage Customers to link the business details.');msg.style.color='#86efac';
   } catch(error) {msg.textContent=error.message; msg.style.color='#ff8a80';}
   finally {document.getElementById('customerLoginPassword').value=''; btn.disabled=false;}
 });
