@@ -280,6 +280,9 @@ footer{background:#17231c}.whatsapp-button{background:var(--sage)}.whatsapp-butt
 .checkout-profile-notice[data-state="warning"]{background:#fff8e6;border-color:#ead49a;color:#785512}
 .checkout-profile-notice[data-state="loading"]{background:#f4f4f5;border-color:#e4e4e7;color:#52525b}
 .checkout-profile-notice[data-state="ready"]{font-weight:500}
+
+/* Order requests are accepted for unavailable products. */
+.stock-order-note{font-size:12px;line-height:1.4;color:#526454;margin:0 0 8px;font-weight:600}
 </style>
 </head>
 <body>
@@ -362,7 +365,7 @@ footer{background:#17231c}.whatsapp-button{background:var(--sage)}.whatsapp-butt
 <div><label for="checkoutZip">ZIP code <span class="required">*</span></label><input id="checkoutZip" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}(-[0-9]{4})?" placeholder="12345" required></div>
 </div>
 </div>
-<p class="note">Submitting this form sends an order request only—it is not a confirmed purchase. No payment is collected now. We will contact you manually within 24 hours by phone, WhatsApp, or email with availability, shipping, and payment details.</p>
+<p class="note">Submitting this form sends an order request only—it is not a confirmed purchase. You may request items regardless of stock. No payment is collected now. We will contact you manually within 24 hours by phone, WhatsApp, or email with availability, shipping, and payment details.</p>
 <div class="confirm-total"><span>Order total</span><span id="businessCheckoutTotal">$0.00</span></div>
 <div id="checkoutFormError" class="checkout-error" role="alert"></div>
 <div class="checkout-actions"><button class="btn btn-outline" type="button" onclick="backToCart()">Back to cart</button><button id="confirmOrderButton" class="btn btn-dark" type="submit">Submit order request</button></div>
@@ -526,7 +529,7 @@ function render(){
  const categoryProducts=activeCat?products.filter(p=>activeCat==="All"||p.category===activeCat):[];
  const list=productSearchQuery?categoryProducts.filter(p=>[p.name,p.category,p.desc].some(value=>String(value||"").toLowerCase().includes(productSearchQuery))):categoryProducts;
  document.getElementById("resultsNote").innerHTML=activeCat?`Showing <strong>${list.length}</strong> ${list.length===1?"product":"products"}${activeCat==="All"?"":` in <strong>${escapeHtml(activeCat)}</strong>`}${productSearchQuery?` matching <strong>“${escapeHtml(productSearchQuery)}”</strong>`:""}`:"Select a category above to browse products.";
- document.getElementById("products").innerHTML=list.map(p=>{const i=products.indexOf(p);const status=normalizeStockStatus(p.stock_status);const statusClass=status==="Out of Stock"?"stock-out":status==="Low in Stock"?"stock-low":"stock-in";return `<article class="card" tabindex="0" role="button" aria-label="View ${escapeHtml(p.name)}" onclick="openProduct(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProduct(${i})}"><div class="photo">${p.photo?`<img src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}">`:"PRODUCT PHOTO"}</div><div class="body"><div class="tag">${escapeHtml(p.category)}</div><h3>${escapeHtml(p.name)}</h3><div class="price ${pricingReady?"":"price-locked"}">${priceLabel(p)}</div><div class="stock-badge ${statusClass}">${status}</div><div class="desc">${escapeHtml(p.desc||"")}</div><div class="product-actions"><button class="btn btn-dark" onclick="event.stopPropagation();addToCart(${i})" ${pricingReady&&status==="Out of Stock"?"disabled":""}>${!pricingReady?"Sign In":status==="Out of Stock"?"Out of Stock":"Add to Cart"}</button><button class="btn btn-outline" onclick="event.stopPropagation();pricingReady?contactProduct(${i}):requestAccount()">${pricingReady?"Ask About Product":"Request Account"}</button></div></div></article>`}).join("");
+ document.getElementById("products").innerHTML=list.map(p=>{const i=products.indexOf(p);const status=normalizeStockStatus(p.stock_status);const statusClass=status==="Out of Stock"?"stock-out":status==="Low in Stock"?"stock-low":"stock-in";return `<article class="card" tabindex="0" role="button" aria-label="View ${escapeHtml(p.name)}" onclick="openProduct(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProduct(${i})}"><div class="photo">${p.photo?`<img src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}">`:"PRODUCT PHOTO"}</div><div class="body"><div class="tag">${escapeHtml(p.category)}</div><h3>${escapeHtml(p.name)}</h3><div class="price ${pricingReady?"":"price-locked"}">${priceLabel(p)}</div><div class="stock-badge ${statusClass}">${status}</div>${status==="Out of Stock"?'<div class="stock-order-note">Order requests accepted</div>':""}<div class="desc">${escapeHtml(p.desc||"")}</div><div class="product-actions"><button class="btn btn-dark" onclick="event.stopPropagation();addToCart(${i})">${!pricingReady?"Sign In":"Add to Cart"}</button><button class="btn btn-outline" onclick="event.stopPropagation();pricingReady?contactProduct(${i}):requestAccount()">${pricingReady?"Ask About Product":"Request Account"}</button></div></div></article>`}).join("");
 }
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
 function contactProduct(i){if(products[i])contact(products[i].name)}
@@ -560,12 +563,12 @@ function openProduct(i){
  availability.textContent=status;
  availability.className="stock-badge "+(status==="Out of Stock"?"stock-out":status==="Low in Stock"?"stock-low":"stock-in");
  document.getElementById("detailDescription").textContent=p.desc||"Contact us for product details and wholesale availability.";
- document.getElementById("detailStock").textContent="";
+ document.getElementById("detailStock").textContent=status==="Out of Stock"?"You can still submit an order request. Our team will confirm availability.":"";
  document.getElementById("detailPhoto").innerHTML=p.photo?`<img src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}">`:"PRODUCT PHOTO";
  document.getElementById("detailContact").textContent=pricingReady?"Ask About Product":"Request Account";
  document.getElementById("detailContact").onclick=()=>pricingReady?contact(p.name):requestAccount();
- document.getElementById("detailAdd").disabled=pricingReady&&status==="Out of Stock";
- document.getElementById("detailAdd").textContent=!pricingReady?"Sign In":status==="Out of Stock"?"Out of Stock":"Add to Cart";
+ document.getElementById("detailAdd").disabled=false;
+ document.getElementById("detailAdd").textContent=!pricingReady?"Sign In":"Add to Cart";
  document.getElementById("detailAdd").onclick=()=>addToCart(i);
  document.getElementById("productModal").classList.add("open");
 }
@@ -575,7 +578,6 @@ function saveCart(){renderCart()}
 function addToCart(i){
  if(!pricingReady){closeProduct();openAuth();return}
  const p=products[i];
- if(normalizeStockStatus(p?.stock_status)==="Out of Stock"){alert("This product is currently out of stock.");return}
  if(!p||Number(p.price)<=0){alert("Please request pricing for this product before adding it to the cart.");return}
  if(!pricingReady || !p.id){alert("Please wait for current prices to load.");return}
  const key=String(p.id);
@@ -933,7 +935,7 @@ async function loadSupabaseProducts(session,generation){
     if(approved){
       cart=cart.flatMap(item=>{
         const p=products.find(p=>String(p.id)===String(item.product_id));
-        return p&&Number(p.price)>0&&normalizeStockStatus(p.stock_status)!=="Out of Stock"?[{...item,price:p.price}]:[];
+        return p&&Number(p.price)>0?[{...item,price:p.price}]:[];
       });
     }
     pricingReady=approved;
