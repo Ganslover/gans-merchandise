@@ -274,6 +274,12 @@ footer{background:#17231c}.whatsapp-button{background:var(--sage)}.whatsapp-butt
 .catalog-load-notice{font-size:14px;color:#52525b;margin:0 0 12px}
 .price-locked{font-size:14px!important;font-weight:650;color:#526454!important;line-height:1.4}
 @media(max-width:560px){.catalog-access-notice{align-items:stretch;flex-direction:column;padding:14px;gap:12px}.catalog-access-notice button{width:100%}}
+
+/* Checkout saved profile status */
+.checkout-profile-notice{border:1px solid #cbdccf;border-radius:10px;background:#f0f5f1;color:#234132;padding:12px 14px;font-size:14px;line-height:1.5;margin:0 0 16px}
+.checkout-profile-notice[data-state="warning"]{background:#fff8e6;border-color:#ead49a;color:#785512}
+.checkout-profile-notice[data-state="loading"]{background:#f4f4f5;border-color:#e4e4e7;color:#52525b}
+.checkout-profile-notice[data-state="ready"]{font-weight:500}
 </style>
 </head>
 <body>
@@ -334,7 +340,8 @@ footer{background:#17231c}.whatsapp-button{background:var(--sage)}.whatsapp-butt
 <section class="checkout-box" aria-labelledby="businessCheckoutTitle">
 <button class="auth-close" type="button" aria-label="Close business checkout" onclick="closeBusinessCheckout()">&times;</button>
 <h2 id="businessCheckoutTitle">Business checkout</h2>
-<p class="checkout-intro">Enter your business contact and U.S. delivery address to submit an order request. No payment is collected here. Gans Merchandise will contact you manually within 24 hours.</p>
+<p class="checkout-intro">Review your business contact and delivery address before submitting your order request. No payment is collected here. Gans Merchandise will contact you manually within 24 hours.</p>
+<div id="checkoutProfileNotice" class="checkout-profile-notice" role="status" aria-live="polite">Loading your saved business details…</div>
 <form id="businessCheckoutForm" onsubmit="confirmBusinessOrder(event)">
 <div class="checkout-section">
 <h3>Business contact</h3>
@@ -426,7 +433,7 @@ footer{background:#17231c}.whatsapp-button{background:var(--sage)}.whatsapp-butt
 <article class="step"><span class="step-number" aria-hidden="true"></span><h3>Sign in</h3><p>Sign in with the credentials provided by GANS to view wholesale prices, place orders and see your order history.</p></article>
 <article class="step"><span class="step-number" aria-hidden="true"></span><h3>Browse the catalog</h3><p>Explore our wholesale catalog, search by product or category and check product availability.</p></article>
 <article class="step"><span class="step-number" aria-hidden="true"></span><h3>Add at least $200 to your cart</h3><p>Add the products and box quantities you need. Continue shopping until your cart reaches the $200 USD wholesale minimum.</p></article>
-<article class="step"><span class="step-number" aria-hidden="true"></span><h3>Enter your details and place the request</h3><p>At checkout, enter your name, legal business name, phone number, email address and U.S. delivery address. Review your cart and submit your order request.</p></article>
+<article class="step"><span class="step-number" aria-hidden="true"></span><h3>Review your details and place the request</h3><p>At checkout, your saved business and delivery details are filled in automatically when your account is linked. Review your details and cart, then submit your order request.</p></article>
 <article class="step"><span class="step-number" aria-hidden="true"></span><h3>We contact you within 24 hours</h3><p>After your request is placed, our team will manually contact you within 24 hours by phone, WhatsApp or email to confirm stock, shipping, payment options and the final order.</p></article>
 </div>
 <p class="process-summary">Important: this website only receives your order request. No payment is collected online, and submitting the form does not create a confirmed purchase. Your order becomes final only after our team contacts you and confirms all details.</p>
@@ -605,28 +612,111 @@ function renderCart(){
 function openCart(){if(!pricingReady){openAuth();return}renderCart();document.getElementById("cartModal").classList.add("open")}
 function closeCart(){document.getElementById("cartModal").classList.remove("open")}
 function closeCartFromBackdrop(event){if(event.target.id==="cartModal")closeCart()}
+// Keep saved details in memory for this checkout only.
+const checkoutProfileFields={
+ company_name:"checkoutCompany",
+ customer_name:"checkoutCustomer",
+ phone:"checkoutPhone",
+ order_email:"checkoutEmail",
+ address_line1:"checkoutAddress1",
+ address_line2:"checkoutAddress2",
+ city:"checkoutCity",
+ state:"checkoutState",
+ zip_code:"checkoutZip"
+};
+let checkoutLoadGeneration=0;
+let checkoutLoading=false;
+function checkoutProfileNotice(state,message){
+ const notice=document.getElementById("checkoutProfileNotice");
+ notice.dataset.state=state;
+ notice.textContent=message;
+}
+function setCheckoutLoading(loading){
+ checkoutLoading=loading;
+ Object.values(checkoutProfileFields).forEach(id=>document.getElementById(id).disabled=loading);
+ const button=document.getElementById("confirmOrderButton");
+ button.disabled=loading;
+ button.textContent=loading?"Loading saved details…":"Submit order request";
+}
+function normalizeCheckoutState(value){
+ const raw=String(value||"").trim();
+ const upper=raw.toUpperCase();
+ if(Object.hasOwn(usStates,upper))return upper;
+ return Object.keys(usStates).find(code=>usStates[code].toLowerCase()===raw.toLowerCase())||"";
+}
+function applyCheckoutProfile(profile,loginEmail){
+ for(const [field,id] of Object.entries(checkoutProfileFields)){
+   let value=profile?.[field]??"";
+   if(field==="order_email"&&!String(value).trim())value=loginEmail||"";
+   if(field==="state")value=normalizeCheckoutState(value);
+   document.getElementById(id).value=String(value).trim();
+ }
+}
+function checkoutProfileComplete(){
+ return Object.entries(checkoutProfileFields).every(([field,id])=>{
+   if(field==="address_line2")return true;
+   const input=document.getElementById(id);
+   return Boolean(input.value.trim())&&input.validity.valid;
+ });
+}
 async function checkoutCart(){
  if(!pricingReady){openAuth();return}
  const total=cartTotal();
  if(total<200){alert("The minimum wholesale order is $200 USD.");return}
  const generation=pricingGeneration;
+ const request=++checkoutLoadGeneration;
  const {data:{session}}=await authClient.auth.getSession();
- if(generation!==pricingGeneration||!pricingReady)return;
+ if(generation!==pricingGeneration||request!==checkoutLoadGeneration||!pricingReady)return;
  if(!session){closeCart();openAuth("signin");document.getElementById("authMessage").textContent="Please sign in before checkout so your order can be saved.";return}
  closeCart();
- document.getElementById("checkoutEmail").value=session.user.email||"";
+ document.getElementById("businessCheckoutForm").reset();
+ applyCheckoutProfile(null,session.user.email);
  document.getElementById("businessCheckoutTotal").textContent="$"+total.toFixed(2);
+ document.getElementById("checkoutFormError").textContent="";
  document.getElementById("checkoutFormError").classList.remove("show");
+ checkoutProfileNotice("loading","Loading your saved business details…");
+ setCheckoutLoading(true);
  document.getElementById("businessCheckoutModal").classList.add("open");
- document.getElementById("checkoutCompany").focus();
+ try{
+   const {data:profile,error}=await authClient
+     .from("gans_business_customers")
+     .select("company_name,customer_name,phone,order_email,address_line1,address_line2,city,state,zip_code")
+     .eq("login_user_id",session.user.id)
+     .maybeSingle();
+   if(generation!==pricingGeneration||request!==checkoutLoadGeneration||!pricingReady)return;
+   if(error)throw error;
+   applyCheckoutProfile(profile,session.user.email);
+   setCheckoutLoading(false);
+   if(!profile){
+     checkoutProfileNotice("warning","No business profile is linked to this login yet. You may enter your details for this order, or ask GANS to link your saved business profile.");
+   }else if(!checkoutProfileComplete()){
+     checkoutProfileNotice("warning","We filled in your saved details. Please complete or correct any missing fields for this order. Contact GANS to update your saved profile.");
+   }else{
+     checkoutProfileNotice("ready","✓ Your saved business details have been filled in automatically. Review them and submit your order. Any edits here apply to this order only.");
+   }
+ }catch(error){
+   if(generation!==pricingGeneration||request!==checkoutLoadGeneration||!pricingReady)return;
+   console.error("Saved checkout profile could not be loaded",error);
+   setCheckoutLoading(false);
+   checkoutProfileNotice("warning","We could not load your saved details. Go back to your cart and try checkout again, or enter your details for this order.");
+ }
 }
 const usStates={AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming",DC:"District of Columbia"};
 document.getElementById("checkoutState").insertAdjacentHTML("beforeend",Object.entries(usStates).map(([code,name])=>`<option value="${code}">${name}</option>`).join(""));
-function closeBusinessCheckout(){document.getElementById("businessCheckoutModal").classList.remove("open")}
+function closeBusinessCheckout(){
+ ++checkoutLoadGeneration;
+ document.getElementById("businessCheckoutModal").classList.remove("open");
+ document.getElementById("businessCheckoutForm").reset();
+ // Explicitly overwrite values; never leave a previous customer's contact or delivery details in the page.
+ applyCheckoutProfile(null,"");
+ setCheckoutLoading(false);
+ checkoutProfileNotice("loading","Loading your saved business details…");
+}
 function closeBusinessCheckoutFromBackdrop(event){if(event.target.id==="businessCheckoutModal")closeBusinessCheckout()}
 function backToCart(){closeBusinessCheckout();openCart()}
 async function confirmBusinessOrder(event){
  event.preventDefault();
+ if(checkoutLoading||document.getElementById("confirmOrderButton").disabled)return;
  if(!pricingReady){openAuth();return}
  const total=cartTotal();
  const errorBox=document.getElementById("checkoutFormError");
@@ -634,8 +724,11 @@ async function confirmBusinessOrder(event){
  errorBox.classList.remove("show");
  if(total<200){errorBox.textContent="Your order no longer meets the $200 wholesale minimum.";errorBox.classList.add("show");return}
  const generation=pricingGeneration;
+ const request=checkoutLoadGeneration;
+ button.disabled=true;
+ button.textContent="Submitting request…";
  const {data:{session}}=await authClient.auth.getSession();
- if(generation!==pricingGeneration||!pricingReady)return;
+ if(generation!==pricingGeneration||request!==checkoutLoadGeneration||!pricingReady)return;
  if(!session){closeBusinessCheckout();openAuth("signin");return}
  const details={
    user_id:session.user.id,total,status:"Pending",
@@ -650,7 +743,6 @@ async function confirmBusinessOrder(event){
    state:document.getElementById("checkoutState").value,
    zip_code:document.getElementById("checkoutZip").value.trim()
  };
- button.disabled=true;button.textContent="Submitting request…";
  const items=cart.map(item=>({product_id:item.product_id,quantity:item.qty}));
  const {data:orderId,error:orderError}=await authClient.rpc("gans_customer_checkout",{details,items});
  if(generation!==pricingGeneration)return;
