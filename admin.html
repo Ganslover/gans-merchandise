@@ -299,6 +299,25 @@
       margin-top: 10px;
     }
 
+    /* Quick stock editor: one product, no need to open the full edit form. */
+    #products .actions{flex-wrap:wrap;align-items:center}
+    #products .stock-button{background:#f1c232;color:#151515;font-weight:700}
+    #products .stock-button[aria-expanded="true"]{background:#f8d56c}
+    #products .product-stock-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:30px}
+    #products .stock-click{color:#f1c232;background:transparent;text-align:left;padding:2px 0;border-radius:3px;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+    #products .stock-click:hover{color:#ffe696}
+    #products .stock-click:focus-visible{outline:2px solid #f1c232;outline-offset:3px}
+    #products .quick-stock-form{display:inline-flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0}
+    #products .quick-stock-input{width:112px;max-width:100%;padding:7px 9px;margin:0;min-height:36px;background:#151515;border-color:#d1ad3a}
+    #products .quick-stock-form button{min-height:36px;padding:7px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+    #products .quick-stock-form .primary{width:auto}
+    #products .quick-stock-cancel{background:#404040;color:#fff}
+    #products .quick-stock-feedback{font-size:13px;line-height:1.4;margin:4px 0;color:#f1c232}
+    #products .quick-stock-feedback:empty{display:none}
+    #products .quick-stock-feedback[data-kind="success"]{color:#86efac}
+    #products .quick-stock-feedback[data-kind="error"]{color:#ff9c96}
+    #products .actions button:disabled,#products .quick-stock-form button:disabled,#products .stock-click:disabled{opacity:.55;cursor:wait}
+
     @media (max-width: 620px) {
       .customer-profile {
         grid-template-columns: 1fr;
@@ -1385,6 +1404,118 @@
       el('orderPeriodNote').textContent=periodLabel+(range.from?' · '+range.from+(range.to!==range.from?' to '+range.to:''):'')+' · New York time · Newest first. Payment totals above are all time.';
     }
 
+    function productStockLabel(stock){
+      if(stock==null)return 'Unknown';
+      const n=Number(stock);
+      return n===0?'0 — Out of stock':n<=5?n+' — Low stock':n+' — In stock';
+    }
+    function productInventoryCost(product){
+      return product.purchase_price==null||product.stock==null?'Unknown':formatMoney(Number(product.stock)*Number(product.purchase_price));
+    }
+    function parseQuickStock(value){
+      const text=String(value).trim();
+      if(!/^\d+$/.test(text)||Number(text)>2147483647)return null;
+      return Number(text);
+    }
+    function quickStockFeedback(item,message,kind=''){
+      const feedback=item.querySelector('.quick-stock-feedback');
+      feedback.textContent=message;
+      feedback.dataset.kind=kind;
+    }
+    function setQuickStockOpen(item,product,open){
+      const form=item.querySelector('.quick-stock-form');
+      const button=item.querySelector('.stock-button');
+      const quantityButton=item.querySelector('.stock-click');
+      const wasOpen=!form.hidden;
+      form.hidden=!open;
+      quantityButton.hidden=open;
+      button.setAttribute('aria-expanded',String(open));
+      if(open){
+        const input=item.querySelector('.quick-stock-input');
+        if(!wasOpen){
+          input.value=product.stock==null?'':String(product.stock);
+          quickStockFeedback(item,'');
+        }
+        input.focus();
+        input.select();
+      }else quantityButton.focus();
+    }
+    function updateStockDisplay(item,product,stock){
+      product.stock=stock;
+      item.querySelector('.product-stock-text').textContent=productStockLabel(stock);
+      item.querySelector('.product-inventory-cost').textContent=productInventoryCost(product);
+      // Do not overwrite unrelated, unsaved product edits.
+      if(String(el('productId').value)===String(product.id)){
+        const fullInput=el('stockQuantity');
+        if(fullInput.value===(fullInput.dataset.original??'')){
+          fullInput.value=stock==null?'':String(stock);
+          fullInput.dataset.original=fullInput.value;
+        }
+      }
+    }
+    // Update only stock. Match the displayed original quantity so that an order
+    // or another admin's recent inventory change cannot be silently overwritten.
+    async function writeQuickStock(productId,originalStock,newStock){
+      let query=supabaseClient.from('products').update({stock:newStock}).eq('id',productId);
+      query=originalStock==null?query.is('stock',null):query.eq('stock',originalStock);
+      const {data,error}=await query.select('id,stock');
+      if(error)throw error;
+      if(data?.length===1)return {saved:true,stock:data[0].stock};
+      // No matching row means stock changed, or the product no longer exists.
+      const latest=await supabaseClient.from('products').select('id,stock').eq('id',productId);
+      if(latest.error)throw latest.error;
+      if(latest.data?.length===1)return {saved:false,stock:latest.data[0].stock};
+      throw new Error('Product is no longer available. Refresh the product list.');
+    }
+    async function saveQuickStock(item,product){
+      if(item.dataset.savingStock==='true')return;
+      const input=item.querySelector('.quick-stock-input');
+      const quantity=parseQuickStock(input.value);
+      if(quantity===null){quickStockFeedback(item,'Enter a whole number from 0 to 2147483647.','error');input.focus();return;}
+      item.dataset.savingStock='true';
+      const controls=[...item.querySelectorAll('.actions button,.quick-stock-form button,.quick-stock-input,.stock-click')];
+      controls.forEach(c=>c.disabled=true);
+      quickStockFeedback(item,'Saving stock...');
+      try{
+        const result=await writeQuickStock(product.id,product.stock,quantity);
+        if(!item.isConnected){
+          if(el('adminArea').style.display==='block'&&el('productsSection').classList.contains('active'))await loadProducts();
+          return;
+        }
+        updateStockDisplay(item,product,result.stock);
+        if(!result.saved){
+          input.value=result.stock==null?'':String(result.stock);
+          quickStockFeedback(item,'Stock changed since this product was loaded. Review the latest quantity and enter the new total again.','error');
+          return;
+        }
+        item.querySelector('.quick-stock-form').hidden=true;
+        item.querySelector('.stock-click').hidden=false;
+        item.querySelector('.stock-button').setAttribute('aria-expanded','false');
+        quickStockFeedback(item,'Stock updated to '+result.stock+' selling units.','success');
+      }catch(error){
+        if(item.isConnected)quickStockFeedback(item,'Could not update stock: '+(error.message||error),'error');
+      }finally{
+        delete item.dataset.savingStock;
+        controls.forEach(c=>c.disabled=false);
+        if(item.isConnected){
+          if(item.querySelector('.quick-stock-form').hidden)item.querySelector('.stock-click').focus();
+          else input.focus();
+        }
+      }
+    }
+    function attachQuickStock(item,product){
+      const button=item.querySelector('.stock-button');
+      const form=item.querySelector('.quick-stock-form');
+      button.addEventListener('click',()=>setQuickStockOpen(item,product,true));
+      item.querySelector('.stock-click').addEventListener('click',()=>setQuickStockOpen(item,product,true));
+      item.querySelector('.quick-stock-cancel').addEventListener('click',()=>{
+        setQuickStockOpen(item,product,false);
+        quickStockFeedback(item,'');
+      });
+      form.addEventListener('submit',event=>{event.preventDefault();saveQuickStock(item,product);});
+      form.addEventListener('keydown',event=>{if(event.key==='Escape'&&item.dataset.savingStock!=='true'){event.preventDefault();setQuickStockOpen(item,product,false);quickStockFeedback(item,'');}});
+    }
+
     async function loadProducts() {
       const container =
         document.getElementById("products");
@@ -1465,7 +1596,17 @@
 
           <br>
 
-          Stock: ${product.stock==null?"Unknown":Number(product.stock)===0?"0 — Out of stock":Number(product.stock)<=5?Number(product.stock)+" — Low stock":Number(product.stock)+" — In stock"}<br>Inventory cost: ${product.purchase_price==null||product.stock==null?"Unknown":formatMoney(Number(product.stock)*Number(product.purchase_price))}<br>Selling: ${displayedPrice}<br>Purchase: ${product.purchase_price==null?"Not entered":formatMoney(product.purchase_price)}<br>Unit gross profit: ${product.purchase_price==null||product.price==null?"Unknown":formatMoney(Number(product.price)-Number(product.purchase_price))}
+          <div class="product-stock-line">
+            <span>Stock:</span>
+            <button type="button" class="product-stock-text stock-click" title="Click to edit stock quantity">${escapeHtml(productStockLabel(product.stock))}</button>
+            <form class="quick-stock-form" hidden novalidate>
+              <input class="quick-stock-input" type="number" inputmode="numeric" min="0" max="2147483647" step="1" required aria-label="New total stock quantity in selling units" placeholder="Quantity" title="Enter the total stock quantity">
+              <button type="submit" class="primary">Save</button>
+              <button type="button" class="quick-stock-cancel">Cancel</button>
+            </form>
+          </div>
+          <div class="quick-stock-feedback" role="status" aria-live="polite"></div>
+          Inventory cost: <span class="product-inventory-cost">${escapeHtml(productInventoryCost(product))}</span><br>Selling: ${displayedPrice}<br>Purchase: ${product.purchase_price==null?"Not entered":formatMoney(product.purchase_price)}<br>Unit gross profit: ${product.purchase_price==null||product.price==null?"Unknown":formatMoney(Number(product.price)-Number(product.purchase_price))}
 
           <br>
 
@@ -1482,7 +1623,7 @@
             >
               Edit
             </button>
-
+            <button class="stock-button" type="button" aria-expanded="false">Stock</button>
             <button
               class="danger"
               type="button"
@@ -1490,6 +1631,7 @@
               Delete
             </button>
           </div>
+
         `;
 
         item
@@ -1498,6 +1640,7 @@
             editProduct(product);
           });
 
+        attachQuickStock(item,product);
         item
           .querySelector(".danger")
           .addEventListener("click", () => {
