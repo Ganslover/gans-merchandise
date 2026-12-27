@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta charset="UTF-8"><!DOCTYPE html>
+<html lang="en">
+<head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -494,6 +497,53 @@
     .geo-select-label {flex:0 0 auto; color:#f5d477;font-size:13px;font-weight:700;}
     .geo-lookup [hidden] {display:none !important;}
     @media(max-width:650px){.geo-grid {grid-template-columns:1fr;gap:12px}.geo-lookup {padding:12px}.geo-customer {padding:10px;gap:9px}}
+
+    /* Credit and payment tracking */
+    .payment-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:16px 0}
+    .payment-metric{min-width:0;background:#222;border:1px solid #414141;border-radius:12px;padding:16px}
+    .payment-metric span{display:block;color:#bbb;font-size:13px}
+    .payment-metric strong{display:block;font-size:clamp(20px,2.4vw,28px);line-height:1.2;margin:8px 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+    .payment-metric em{display:block;color:#aaa;font-size:12px;font-style:normal;line-height:1.4}
+    .payment-metric.received strong{color:#86efac}
+    .payment-metric.credit strong{color:#f1c232}
+    .payment-metric.unknown strong{color:#c4c4c4}
+    .orders-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,205px) auto;align-items:center}
+    #orderPaymentFilter{margin:0;min-height:45px}
+    .order-payment-panel{border:1px solid #454545;border-radius:10px;margin:14px 0 18px;background:#1b1b1b;overflow:hidden}
+    .payment-overview{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 14px}
+    .payment-identity{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#ccc;font-size:13px}
+    .payment-badge{display:inline-flex;align-items:center;padding:5px 10px;border:1px solid transparent;border-radius:999px;font-size:13px;font-weight:750;white-space:nowrap}
+    .payment-badge[data-payment-status="Credit"]{color:#ffe19a;background:#483915;border-color:#6c5520}
+    .payment-badge[data-payment-status="Paid"]{color:#9cf0b5;background:#1d432d;border-color:#356146}
+    .payment-badge[data-payment-status="Unrecorded"]{color:#d0d0d0;background:#353535;border-color:#5c5c5c}
+    .payment-balance{font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
+    .payment-balance strong{display:block;font-size:17px}
+    .payment-editor{border-top:1px solid #3c3c3c}
+    .payment-editor summary{padding:11px 14px;cursor:pointer;color:#f1c232;font-weight:700;font-size:14px}
+    .payment-edit-grid{padding:0 14px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+    .payment-edit-grid label{font-size:13px;color:#ccc}
+    .payment-edit-grid input,.payment-edit-grid select{margin:5px 0 0}
+    .payment-edit-grid .primary{grid-column:1/-1}
+    .payment-feedback{grid-column:1/-1;color:#f1c232;font-size:13px;margin:0}
+    .payment-date-wrap[hidden]{display:none}
+    .report-period{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:12px;align-items:end;margin:16px 0}
+    .report-period label{font-size:13px;color:#ccc}
+    .report-period input,.report-period select{margin:5px 0 0}
+    .report-period button{min-height:48px;width:auto}
+    .report-note{color:#b7b7b7;font-size:13px;line-height:1.5}
+    .report-section{border-top:1px solid #424242;margin:20px 0 0;padding-top:14px}
+    .report-detail summary{cursor:pointer;color:#f1c232;font-weight:700;padding:12px 0}
+    .profit-table-wrap{overflow-x:auto}
+    @media(max-width:650px){
+      .orders-toolbar{grid-template-columns:1fr 120px}
+      #orderSearch{grid-column:1/-1}
+      .payment-edit-grid,.report-period{grid-template-columns:1fr}
+      .report-period button{width:100%}
+      .payment-balance{text-align:left}
+      .payment-metrics{grid-template-columns:1fr 1fr;gap:8px}
+      .payment-metric{padding:12px}
+    }
+    @media(max-width:370px){.payment-metrics{grid-template-columns:1fr}}
 </style>
 </head>
 
@@ -566,7 +616,19 @@
           </button>
         <button id="specialTab" class="dashboard-tab" onclick="showAdminSection('special')">Special Customer Pricing</button><button id="customersTab" class="dashboard-tab" onclick="showAdminSection('customers')">Manage Customers</button><button id="createTab" class="dashboard-tab" onclick="showAdminSection('create')">Create Order</button></div>
       </section>
-      <section id="profitSection" class="dashboard-section"><div class="card"><h2>Profit &amp; Sales</h2><p>Delivered orders, grouped by order date (New York time). Gross profit excludes overhead and taxes.</p><label>Period</label><select id="profitPeriod" onchange="loadProfit()"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom dates</option></select><label>From</label><input type="date" id="profitFrom" onchange="loadProfit()"><label>To</label><input type="date" id="profitTo" onchange="loadProfit()"><button class="primary" onclick="loadProfit()">Refresh</button><div id="profitResults" role="status"></div></div></section>
+      <section id="profitSection" class="dashboard-section">
+        <div class="card">
+          <h2>Profit &amp; Sales</h2>
+          <p class="section-description">Track money received, outstanding credit and gross profit. Gross profit excludes overhead and taxes.</p>
+          <div class="report-period">
+            <div><label for="profitPeriod">Period</label><select id="profitPeriod" onchange="loadProfit()"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom dates</option></select></div>
+            <div><label for="profitFrom">From</label><input type="date" id="profitFrom" onchange="loadProfit()"></div>
+            <div><label for="profitTo">To</label><input type="date" id="profitTo" onchange="loadProfit()"></div>
+            <button type="button" class="primary" onclick="loadProfit()">Refresh</button>
+          </div>
+          <div id="profitResults" role="status"></div>
+        </div>
+      </section>
       <section id="specialSection" class="dashboard-section">
         <div class="card">
           <h2>Special Customer Pricing</h2>
@@ -687,6 +749,7 @@
       >
         <div class="card">
           <h2>Customer Order History</h2>
+          <div id="orderPaymentSummary" class="payment-metrics" aria-live="polite"></div>
 
           <div class="orders-toolbar">
             <input
@@ -696,9 +759,13 @@
               oninput="searchOrders()"
             >
 
-            <button type="button" onclick="loadOrders()">
-              Refresh
-            </button>
+            <select id="orderPaymentFilter" aria-label="Filter by payment status" onchange="searchOrders()">
+              <option value="">All payments</option>
+              <option value="Credit">Credit / unpaid</option>
+              <option value="Paid">Paid</option>
+              <option value="Unrecorded">Not recorded</option>
+            </select>
+            <button type="button" onclick="loadOrders()">Refresh</button>
           </div>
 
           <div id="orderCount"></div>
@@ -883,7 +950,9 @@
       document.getElementById("loginArea").style.display =
         "block";
 
+      orderRequest++;
       document.getElementById("orders").innerHTML = "";
+      el("orderPaymentSummary").replaceChildren();el("orderPaymentFilter").value="";el("orderCount").textContent="";
       document.getElementById("products").innerHTML = "";
       el("profitResults").replaceChildren(); clearForm(); profitRequest++; specialRequest++; specialProducts=[]; specialPrices.clear(); specialReady=false; specialCustomerChoices=[]; specialAccountsReady=false; el("specialCustomerSearch").value=""; el("specialCustomerCount").textContent=""; el("specialCustomer").replaceChildren(); el("specialAccountPreview").textContent=""; el("specialList").replaceChildren(); el("specialMessage").textContent=""; resetGeoLookup("order"); resetGeoLookup("special");
     }
@@ -911,82 +980,102 @@
       if(section==='customers'||section==='create') loadCustomers(preferredCustomer);
       if(section==='create') loadOrderProducts();
       if(section==='profit') loadProfit();
+      if(section==='orders') loadOrders();
       if(section==='special') loadSpecialCustomers(preferredCustomer);
     }
-    async function fetchAllOrders() {
-      const allOrders = [];
-
-      for (let offset = 0; offset < 5000; offset += 1) {
-        const { data, error } = await supabaseClient
-          .from("orders")
-          .select(
-            [
-              "id",
-              "user_id",
-              "total",
-              "status",
-              "created_at",
-              "company_name",
-              "customer_name",
-              "phone",
-              "order_email",
-              "address_line1",
-              "address_line2",
-              "city",
-              "state",
-              "zip_code",
-              "product_summary"
-            ].join(",")
-          )
-          .order("created_at", { ascending: false })
-          .range(offset, offset);
-
-        if (error) {
-          throw error;
-        }
-
-        if (!data || data.length === 0) {
-          break;
-        }
-
-        allOrders.push(data[0]);
-      }
-
-      return allOrders;
+    let orderRequest=0;
+    function paymentState(payment){
+      return ['Credit','Paid','Unrecorded'].includes(payment?.payment_status)?payment.payment_status:'Unrecorded';
     }
-
-    async function fetchAllOrderItems(orderIds) {
-      const allItems = [];
-
-      if (!orderIds.length) {
-        return allItems;
+    function paymentLabel(status){
+      return status==='Unrecorded'?'Not recorded':status==='Credit'?'Credit / unpaid':'Paid';
+    }
+    async function fetchAllOrders(){
+      const rows=await readPages('orders','id,user_id,total,status,created_at,company_name,customer_name,phone,order_email,address_line1,address_line2,city,state,zip_code,product_summary','id');
+      return rows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id)));
+    }
+    async function fetchAllOrderItems(orderIds){
+      if(!orderIds.length)return [];
+      const wanted=new Set(orderIds.map(String));
+      const items=await readPages('order_items','id,order_id,product_name,quantity,unit_price','id');
+      return items.filter(i=>wanted.has(String(i.order_id)));
+    }
+    async function fetchOrderPayments(){
+      return readPages('gans_order_payments','order_id,payment_status,paid_on','order_id');
+    }
+    function paymentMapOf(rows){
+      return new Map(rows.map(row=>[String(row.order_id),row]));
+    }
+    function paymentMetric(label,amount,detail,kind=''){
+      return `<div class="payment-metric ${kind}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(amount)}</strong><em>${escapeHtml(detail)}</em></div>`;
+    }
+    function orderPaymentTotals(orders,payments){
+      const result={credit:0,paid:0,unrecorded:0,deliveredCredit:0,creditCount:0,paidCount:0,unrecordedCount:0};
+      for(const o of orders){
+        const state=paymentState(payments.get(String(o.id))),total=Number(o.total||0);
+        if(state==='Credit'){result.credit+=total;result.creditCount++;if(String(o.status).toLowerCase()==='delivered')result.deliveredCredit+=total;}
+        else if(state==='Paid'){result.paid+=total;result.paidCount++;}
+        else{result.unrecorded+=total;result.unrecordedCount++;}
       }
-
-      for (let offset = 0; offset < 10000; offset += 1) {
-        const { data, error } = await supabaseClient
-          .from("order_items")
-          .select(
-            "order_id,product_name,quantity,unit_price"
-          )
-          .in("order_id", orderIds)
-          .order("order_id", { ascending: true })
-          .range(offset, offset);
-
-        if (error) {
-          throw error;
-        }
-
-        if (!data || data.length === 0) {
-          break;
-        }
-
-        allItems.push(data[0]);
-      }
-
-      return allItems;
+      return result;
+    }
+    function showOrderPaymentSummary(orders,payments){
+      const m=orderPaymentTotals(orders,payments);
+      el('orderPaymentSummary').innerHTML=
+        paymentMetric('Outstanding credit',formatMoney(m.credit),m.creditCount+' unpaid orders · all statuses','credit')+
+        paymentMetric('Money received',formatMoney(m.paid),m.paidCount+' fully paid orders','received')+
+        paymentMetric('Payment not recorded',formatMoney(m.unrecorded),m.unrecordedCount+' historical or unclassified orders','unknown');
+    }
+    function renderPaymentEditor(order,payment){
+      const status=paymentState(payment),today=nyDate(new Date()),paidDate=payment?.paid_on||today;
+      const total=formatMoney(order.total),label=paymentLabel(status);
+      const amountLabel=status==='Paid'?'Received':status==='Credit'?'Outstanding':'Unclassified amount';
+      const dateTitle=status==='Paid'&&payment?.paid_on?' · '+payment.paid_on:'';
+      return `<div class="order-payment-panel" data-order-id="${escapeHtml(order.id)}" data-current-payment="${escapeHtml(status)}">
+        <div class="payment-overview">
+          <div class="payment-identity"><span>Payment</span><span class="payment-badge" data-payment-status="${status}">${escapeHtml(label)}</span><span>${escapeHtml(dateTitle)}</span></div>
+          <div class="payment-balance"><span>${amountLabel}</span><strong>${total}</strong></div>
+        </div>
+        <details class="payment-editor">
+          <summary>${status==='Credit'?'Record payment':status==='Paid'?'Edit payment':'Set payment status'}</summary>
+          <div class="payment-edit-grid">
+            <div><label>Payment status<select class="payment-choice" onchange="updatePaymentDateField(this)">${['Credit','Paid','Unrecorded'].map(v=>`<option value="${v}" ${v===(status==='Credit'?'Paid':status)?'selected':''}>${paymentLabel(v)}</option>`).join('')}</select></label></div>
+            <div class="payment-date-wrap" ${status==='Unrecorded'?'hidden':''}><label>Date received (New York)<input class="payment-date" type="date" max="${today}" value="${escapeHtml(paidDate)}" ${status==='Unrecorded'?'disabled':''}></label></div>
+            <button type="button" class="primary" onclick="saveOrderPayment(this)">Save payment</button>
+            <p class="payment-feedback" role="status"></p>
+          </div>
+        </details>
+      </div>`;
+    }
+    function updatePaymentDateField(select){
+      const panel=select.closest('.order-payment-panel');
+      const wrap=panel.querySelector('.payment-date-wrap'),date=panel.querySelector('.payment-date');
+      wrap.hidden=select.value!=='Paid';date.disabled=wrap.hidden;
+    }
+    async function saveOrderPayment(button){
+      const panel=button.closest('.order-payment-panel'),feedback=panel.querySelector('.payment-feedback');
+      const status=panel.querySelector('.payment-choice').value;
+      const date=panel.querySelector('.payment-date').value;
+      if(button.disabled||!['Credit','Paid','Unrecorded'].includes(status))return;
+      if(status==='Paid'&&(!date||date>nyDate(new Date()))){feedback.textContent='Enter the actual date the full payment was received.';return;}
+      if(panel.dataset.currentPayment==='Paid'&&status!=='Paid'&&!confirm('Change this paid order to '+paymentLabel(status)+'? This will remove it from collected sales.'))return;
+      if(status==='Paid'&&panel.dataset.currentPayment!=='Paid'&&!confirm('Confirm that the full order amount has been received.'))return;
+      const requestAtSave=orderRequest;
+      button.disabled=true;feedback.textContent='Saving payment...';
+      try{
+        const {error}=await supabaseClient.rpc('gans_set_order_payment',{target_order_id:panel.dataset.orderId,new_status:status,payment_date:status==='Paid'?date:null});
+        if(error)throw error;
+        feedback.textContent='Payment saved.';
+        if(el('adminArea').style.display==='none')return;
+        if(requestAtSave!==orderRequest&& !el('ordersSection').classList.contains('active') && !el('profitSection').classList.contains('active'))return;
+        await loadOrders();
+        if(el('profitSection').classList.contains('active'))await loadProfit();
+      }catch(error){feedback.textContent='Could not save payment: '+error.message;}
+      finally{button.disabled=false;}
     }
 
     async function loadOrders() {
+      const req=++orderRequest;
       const container =
         document.getElementById("orders");
 
@@ -999,8 +1088,10 @@
       countContainer.innerHTML = "";
 
       try {
-        const orders = await fetchAllOrders();
-
+        const [orders,paymentRows]=await Promise.all([fetchAllOrders(),fetchOrderPayments()]);
+        if(req!==orderRequest)return;
+        const payments=paymentMapOf(paymentRows);
+        showOrderPaymentSummary(orders,payments);
         if (!orders.length) {
           container.innerHTML =
             '<div class="empty">No customer orders were returned by Supabase.</div>';
@@ -1012,6 +1103,7 @@
 
         const orderItems =
           await fetchAllOrderItems(orderIds);
+        if(req!==orderRequest)return;
 
         const itemsByOrder = new Map();
 
@@ -1110,7 +1202,7 @@
               : "Not provided";
 
             return `
-              <article class="order">
+              <article class="order" data-payment-status="${paymentState(payments.get(String(order.id)))}">
                 <div class="order-header">
                   <div>
                     <div class="order-number">
@@ -1138,6 +1230,7 @@
                   </div>
                 </div>
 
+                ${renderPaymentEditor(order,payments.get(String(order.id)))}
                 <h3>Customer profile</h3>
 
                 <div class="customer-profile">
@@ -1209,6 +1302,8 @@
 
         searchOrders();
       } catch (error) {
+        if(req!==orderRequest)return;
+        el('orderPaymentSummary').replaceChildren();
         console.error("Order loading error:", error);
 
         container.innerHTML = `
@@ -1235,28 +1330,22 @@
         const badge=editor.querySelector('summary');badge.textContent=data.status;badge.dataset.status=data.status;
         popup.open=false;feedback.textContent='';
         await loadProducts();
+        await loadOrders();
       } catch(err){feedback.textContent='Could not save: '+err.message;}
       finally{delete editor.dataset.saving;buttons.forEach(b=>b.disabled=false);}
     }
     document.addEventListener('click', e=>{document.querySelectorAll('.status-popup[open]').forEach(p=>{if(!p.contains(e.target))p.open=false;});});
     document.addEventListener('keydown', e=>{if(e.key==='Escape')document.querySelectorAll('.status-popup[open]').forEach(p=>p.open=false);});
-    function searchOrders() {
-      const search =
-        document
-          .getElementById("orderSearch")
-          .value
-          .trim()
-          .toLowerCase();
-
-      document
-        .querySelectorAll("#orders .order")
-        .forEach(order => {
-          const matches =
-            order.innerText.toLowerCase().includes(search);
-
-          order.style.display =
-            matches ? "block" : "none";
-        });
+    function searchOrders(){
+      const search=el('orderSearch').value.trim().toLowerCase(),paymentFilter=el('orderPaymentFilter').value;
+      const cards=[...document.querySelectorAll('#orders .order')];
+      let visible=0;
+      for(const order of cards){
+        const matches=order.innerText.toLowerCase().includes(search)&&(!paymentFilter||order.dataset.paymentStatus===paymentFilter);
+        order.style.display=matches?'block':'none';
+        if(matches)visible++;
+      }
+      if(cards.length)el('orderCount').innerHTML=`<div class="order-count">Showing <strong>${visible}</strong> of ${cards.length} orders</div>`;
     }
 
     async function loadProducts() {
@@ -1983,14 +2072,2377 @@ async function placeOrder(){
     async function readPages(table,columns,key){const rows=[];for(let offset=0;;offset+=200){const {data,error}=await supabaseClient.from(table).select(columns).order(key).range(offset,offset+199);if(error)throw error;rows.push(...data);if(data.length<200)return rows;}}
     function updateUnitProfit(){const c=el('purchasePrice').value,p=el('price').value;el('unitProfit').textContent=c!==''&&p!==''?'Gross profit per selling unit: '+formatMoney(Number(p)-Number(c)):'';}
     el('purchasePrice').addEventListener('input',updateUnitProfit);el('price').addEventListener('input',updateUnitProfit);
-    const nyDate=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
-    async function loadProfit(){const req=++profitRequest,root=el('profitResults');root.textContent='Loading profit report...';try{
-      const [orders,items,costs]=await Promise.all([readPages('orders','id,status,created_at','id'),readPages('order_items','id,order_id,product_id,product_name,quantity,unit_price','id'),readPages('gans_sale_costs','order_item_id,purchase_price','order_item_id')]);if(req!==profitRequest)return;
-      const today=nyDate(new Date()),period=el('profitPeriod').value;let from='',to='';if(period==='today')from=to=today;if(period==='month')from=today.slice(0,7)+'-01';if(period==='year')from=today.slice(0,4)+'-01-01';if(period==='week'){const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));from=d.toISOString().slice(0,10);}if(period==='custom'){from=el('profitFrom').value;to=el('profitTo').value;if(from&&to&&from>to)throw Error('From date must precede To date');}else if(period!=='all')to=today;
-      const selected=orders.filter(o=>{if(!o.created_at)return false;const d=nyDate(new Date(o.created_at));return (!from||d>=from)&&(!to||d<=to);});const delivered=new Map(selected.filter(o=>String(o.status).toLowerCase()==='delivered').map(o=>[o.id,o]));const cm=new Map(costs.map(c=>[c.order_item_id,Number(c.purchase_price)]));let revenue=0,knownRevenue=0,cost=0,missing=0;const groups=new Map(),byOrder=new Map();for(const i of items){if(!delivered.has(i.order_id))continue;const q=Number(i.quantity),r=q*Number(i.unit_price);revenue+=r;const known=cm.has(i.id)&&i.unit_price!=null&&i.quantity!=null;const c=known?q*cm.get(i.id):0;if(known){knownRevenue+=r;cost+=c;}else missing++;for(const [map,key] of [[groups,i.product_id==null?'unlinked:'+i.product_name:String(i.product_id)],[byOrder,i.order_id]]){const g=map.get(key)||{name:map===groups?i.product_name:key.slice(0,8),revenue:0,cost:0,profit:0,missing:0};g.revenue+=r;g.cost+=c;if(known)g.profit+=r-c;else g.missing++;map.set(key,g);}}
-      const noItems=delivered.size-byOrder.size;const complete=!missing&&!noItems;const pending=selected.length-delivered.size;const table=(map)=>'<table class="order-items"><thead><tr><th>Name</th><th>Sales</th><th>Known cost</th><th>Gross profit</th></tr></thead><tbody>'+Array.from(map.values()).map(g=>`<tr><td>${escapeHtml(g.name)}</td><td>${formatMoney(g.revenue)}</td><td>${formatMoney(g.cost)}</td><td>${g.missing?'Incomplete':formatMoney(g.profit)}</td></tr>`).join('')+'</tbody></table>';
-      root.innerHTML=`<h3>Delivered sales (item totals): ${formatMoney(revenue)}</h3><p>Recorded cost: ${formatMoney(cost)}</p><h2>Gross profit: ${complete?formatMoney(knownRevenue-cost):'Incomplete'}</h2><p>Profit on costed items: ${formatMoney(knownRevenue-cost)}</p><p>Margin: ${complete&&revenue>0?((revenue-cost)/revenue*100).toFixed(1)+'%':'Unavailable'}</p><p>Delivered orders: ${delivered.size} | Other orders: ${pending}</p><p>Items missing costs: ${missing} | Delivered orders without items: ${noItems}</p><h3>Product-wise profit</h3>${table(groups)}<h3>Order-wise profit</h3>${table(byOrder)}`;
-    }catch(err){if(req===profitRequest)root.textContent='Unable to load profit: '+err.message;}}
+    const nyDate=d=>{
+      const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+      const date=Object.fromEntries(parts.map(p=>[p.type,p.value]));return date.year+'-'+date.month+'-'+date.day;
+    };
+    function reportDateRange(){
+      const today=nyDate(new Date()),period=el('profitPeriod').value;
+      let from='',to='';
+      if(period==='today')from=to=today;
+      if(period==='month')from=today.slice(0,7)+'-01';
+      if(period==='year')from=today.slice(0,4)+'-01-01';
+      if(period==='week'){const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));from=d.toISOString().slice(0,10);}
+      if(period==='custom'){from=el('profitFrom').value;to=el('profitTo').value;if(from&&to&&from>to)throw Error('From date must precede To date');}
+      else if(period!=='all')to=today;
+      return {from,to};
+    }
+    function inReportRange(date,range){
+      return Boolean(date)&&(!range.from||date>=range.from)&&(!range.to||date<=range.to);
+    }
+    function buildProfitBreakdown(orders,items,costs){
+      const selected=new Map(orders.map(o=>[String(o.id),o]));
+      const cm=new Map(costs.filter(c=>c.purchase_price!=null&&Number.isFinite(Number(c.purchase_price))).map(c=>[String(c.order_item_id),Number(c.purchase_price)]));
+      let revenue=0,cost=0,knownRevenue=0,missing=0;
+      const groups=new Map(),byOrder=new Map();
+      for(const i of items){
+        const orderId=String(i.order_id);
+        if(!selected.has(orderId))continue;
+        const q=Number(i.quantity),r=q*Number(i.unit_price);
+        const known=cm.has(String(i.id))&&i.unit_price!=null&&i.quantity!=null&&Number.isFinite(r);
+        const c=known?q*cm.get(String(i.id)):0;
+        revenue+=r;
+        if(known){knownRevenue+=r;cost+=c;}else missing++;
+        for(const [map,key] of [[groups,i.product_id==null?'unlinked:'+i.product_name:String(i.product_id)],[byOrder,orderId]]){
+          const g=map.get(key)||{name:map===groups?i.product_name:(selected.get(orderId).company_name||'Order')+' #'+orderId.slice(0,8),revenue:0,cost:0,profit:0,missing:0};
+          g.revenue+=r;g.cost+=c;
+          if(known)g.profit+=r-c;else g.missing++;
+          map.set(key,g);
+        }
+      }
+      const noItems=selected.size-byOrder.size;
+      return {revenue,cost,profit:knownRevenue-cost,missing,noItems,complete:!missing&&!noItems,groups,byOrder,count:selected.size};
+    }
+    function computePaymentReport(orders,items,costs,paymentRows,range){
+      const payments=paymentMapOf(paymentRows);
+      const paid=orders.filter(o=>{const p=payments.get(String(o.id));return paymentState(p)==='Paid'&&inReportRange(p.paid_on,range);});
+      const paidDelivered=paid.filter(o=>String(o.status).toLowerCase()==='delivered');
+      const delivered=orders.filter(o=>String(o.status).toLowerCase()==='delivered'&&inReportRange(o.created_at?nyDate(new Date(o.created_at)):'',range));
+      return {
+        received:paid.reduce((sum,o)=>sum+Number(o.total||0),0),
+        paidCount:paid.length,paidUndelivered:paid.length-paidDelivered.length,
+        outstanding:orderPaymentTotals(orders,payments),
+        collectedProfit:buildProfitBreakdown(paidDelivered,items,costs),
+        deliveredProfit:buildProfitBreakdown(delivered,items,costs)
+      };
+    }
+    function profitTable(map){
+      if(!map.size)return '<p class="report-note">No orders in this report.</p>';
+      return '<div class="profit-table-wrap"><table class="order-items"><thead><tr><th>Name</th><th>Sales</th><th>Known cost</th><th>Gross profit</th></tr></thead><tbody>'+Array.from(map.values()).map(g=>`<tr><td>${escapeHtml(g.name)}</td><td>${formatMoney(g.revenue)}</td><td>${formatMoney(g.cost)}</td><td>${g.missing?'Incomplete':formatMoney(g.profit)}</td></tr>`).join('')+'</tbody></table></div>';
+    }
+    function profitDetails(report){
+      return `<p>Recorded cost: ${formatMoney(report.cost)} · Costed-item profit: ${formatMoney(report.profit)}</p><p>Margin: ${report.complete&&report.revenue>0?(report.profit/report.revenue*100).toFixed(1)+'%':'Unavailable'}</p><p class="report-note">Items missing costs: ${report.missing} · Orders without item details: ${report.noItems}</p>`;
+    }
+    async function loadProfit(){
+      const req=++profitRequest,root=el('profitResults');root.textContent='Loading profit report...';
+      try{
+        const range=reportDateRange();
+        const [orders,items,costs,paymentRows]=await Promise.all([
+          readPages('orders','id,status,total,created_at,company_name','id'),
+          readPages('order_items','id,order_id,product_id,product_name,quantity,unit_price','id'),
+          readPages('gans_sale_costs','order_item_id,purchase_price','order_item_id'),
+          fetchOrderPayments()
+        ]);
+        if(req!==profitRequest)return;
+        const report=computePaymentReport(orders,items,costs,paymentRows,range);
+        const c=report.collectedProfit,d=report.deliveredProfit,m=report.outstanding;
+        root.innerHTML=`
+          <h3>Payments received</h3>
+          <div class="payment-metrics">
+            ${paymentMetric('Collected sales',formatMoney(report.received),report.paidCount+' fully paid orders · payment date','received')}
+            ${paymentMetric('Paid & delivered gross profit',c.complete?formatMoney(c.profit):'Incomplete',c.count+' paid, delivered orders','received')}
+            ${paymentMetric('Paid but not delivered',String(report.paidUndelivered),'Already collected; not yet included in delivered gross profit')}
+          </div>
+          <p class="report-note">Paid sales use the actual payment date (New York time). Gross profit includes paid orders that have been delivered and have recorded purchase costs.</p>
+          ${profitDetails(c)}
+          <details class="report-detail"><summary>Paid order profit by product</summary>${profitTable(c.groups)}</details>
+          <details class="report-detail"><summary>Paid order profit by order</summary>${profitTable(c.byOrder)}</details>
+          <div class="report-section">
+            <h3>Outstanding credit — all time</h3>
+            <div class="payment-metrics">
+              ${paymentMetric('Unpaid orders',formatMoney(m.credit),m.creditCount+' credit orders · including pending orders','credit')}
+              ${paymentMetric('Delivered credit due',formatMoney(m.deliveredCredit),'Delivered but not yet paid','credit')}
+              ${paymentMetric('Payment not recorded',formatMoney(m.unrecorded),m.unrecordedCount+' orders to review','unknown')}
+            </div>
+            <p class="report-note">Outstanding balances are current totals and are not restricted by the selected period.</p>
+          </div>
+          <div class="report-section">
+            <h3>Delivered sales — all payment statuses</h3>
+            <div class="payment-metrics">
+              ${paymentMetric('Delivered sales',formatMoney(d.revenue),d.count+' delivered orders · order date')}
+              ${paymentMetric('Delivered gross profit',d.complete?formatMoney(d.profit):'Incomplete','Includes delivered credit orders')}
+            </div>
+            <p class="report-note">This is the existing delivered-order report. It is separate from collected sales; do not add the two totals together.</p>
+            ${profitDetails(d)}
+            <details class="report-detail"><summary>Delivered order profit by product</summary>${profitTable(d.groups)}</details>
+            <details class="report-detail"><summary>Delivered order profit by order</summary>${profitTable(d.byOrder)}</details>
+          </div>`;
+      }catch(err){if(req===profitRequest)root.textContent='Unable to load profit: '+err.message;}
+    }
+
+let specialRequest=0,specialProducts=[],specialPrices=new Map(),specialReady=false;
+let specialCustomerChoices=[],specialAccountsReady=false;
+const specialCompare=(a,b)=>String(a).localeCompare(String(b),undefined,{sensitivity:'base',numeric:true});
+const specialOpen=new Set();
+function filterSpecialCustomers(preferred=el('specialCustomer').value){
+  if(!specialAccountsReady)return;
+  const sel=el('specialCustomer');
+  renderGeoCustomerChoices('special',specialCustomerChoices,preferred);
+  const selected=sel.selectedOptions[0];el('specialAccountPreview').textContent=sel.value&&selected?selected.textContent:'';
+}
+async function loadSpecialCustomers(preferredLogin){
+ const req=++specialRequest, sel=el('specialCustomer'), old=preferredLogin||sel.value;
+ if(preferredLogin)el('specialCustomerSearch').value='';
+ specialAccountsReady=false;specialCustomerChoices=[];geoBusy('special');
+ el('specialCustomerCount').textContent='Loading accounts…';
+ sel.replaceChildren(new Option('Loading accounts…','')); el('specialAccountPreview').textContent=''; el('specialList').replaceChildren(); specialProducts=[]; specialPrices.clear(); specialReady=false;
+ try{
+  const [accounts,products,businesses]=await Promise.all([readPages('gans_customer_access','*','user_id'),readPages('products','id,name,category,price,image_url','id'),readPages('gans_business_customers','id,company_name,customer_name,login_user_id,zip_code,city,state,phone,order_email','id')]);
+  if(req!==specialRequest)return;
+  specialProducts=products;
+  const filter=el('specialCategory'), previous=filter.value;
+  filter.replaceChildren(new Option('All categories',''));
+  [...new Set(products.map(catalogCategory))].sort(specialCompare).forEach(c=>filter.add(new Option(c,c)));
+  if([...filter.options].some(o=>o.value===previous))filter.value=previous;
+  const businessByLogin=new Map(businesses.filter(c=>c.login_user_id).map(c=>[String(c.login_user_id),c]));
+  specialCustomerChoices=accounts.map(a=>customerChoice(businessByLogin.get(String(a.user_id)),a,a.user_id,true));
+  specialAccountsReady=true;filterSpecialCustomers(old);
+  await loadSpecialPrices();
+ }catch(e){if(req===specialRequest){specialAccountsReady=false;specialCustomerChoices=[];resetGeoLookup('special','Unable to load accounts. Select Refresh accounts to retry.');el('specialMessage').textContent='Unable to load accounts: '+e.message;}}
+}
+async function loadSpecialPrices(){
+ const req=++specialRequest, uid=el('specialCustomer').value;
+ const selected=el('specialCustomer').selectedOptions[0];el('specialAccountPreview').textContent=uid&&selected?selected.textContent:'';
+ specialPrices.clear(); specialReady=false; el('specialList').replaceChildren();
+ if(!uid){el('specialMessage').textContent='Select a customer login.';return;}
+ el('specialMessage').textContent='Loading prices…';
+ try{for(let offset=0;;offset+=200){const {data,error}=await supabaseClient.from('gans_customer_prices').select('product_id,special_price').eq('user_id',uid).order('product_id').range(offset,offset+199);if(error)throw error;if(req!==specialRequest)return;data.forEach(x=>specialPrices.set(String(x.product_id),x.special_price));if(data.length<200)break;}
+ specialReady=true; el('specialMessage').textContent='Ready. Search or select a product below.';renderSpecialPrices();}catch(e){if(req===specialRequest)el('specialMessage').textContent=e.message;}
+}
+function renderSpecialPrices(){
+ const root=el('specialList'),uid=el('specialCustomer').value;root.replaceChildren();if(!uid||!specialReady)return;
+ const q=el('specialSearch').value.trim().toLowerCase();
+ const category=el('specialCategory').value, groups=new Map();
+ for(const p of specialProducts){const c=catalogCategory(p);if((category&&c!==category)||![p.name,c].join(' ').toLowerCase().includes(q))continue;if(!groups.has(c))groups.set(c,[]);groups.get(c).push(p);}
+ if(!groups.size){root.textContent='No matching products.';return;}
+ for(const c of [...groups.keys()].sort(specialCompare)){
+ const section=document.createElement('details');section.className='product-category';section.open=Boolean(q||category||specialOpen.has(c));
+ const heading=document.createElement('summary');heading.textContent=c+' ('+groups.get(c).length+')';section.append(heading);root.append(section);
+ section.addEventListener('toggle',()=>{if(!q&&!category){if(section.open)specialOpen.add(c);else specialOpen.delete(c);}});
+ groups.get(c).sort((a,b)=>specialCompare(a.name,b.name)).forEach(p=>{
+ const key=String(p.id),row=document.createElement('div');row.className='product special-product';
+ const title=document.createElement('strong');title.className='special-product-title';title.textContent=p.name||'Unnamed product';
+ const regular=document.createElement('p');regular.className='special-product-regular';regular.textContent='Regular price: '+(p.price==null?'Price pending':formatMoney(p.price));
+ const input=document.createElement('input');input.type='number';input.min='0';input.step='0.01';input.placeholder='Special price';input.value=specialPrices.get(key)??'';input.setAttribute('aria-label','Special price for '+p.name);
+ const save=document.createElement('button'),remove=document.createElement('button');save.type='button';save.className='primary';remove.type='button';remove.className='secondary-btn';save.textContent='Save special price';remove.textContent='Remove special price';remove.disabled=!specialPrices.has(key);
+ async function change(del){if(uid!==el('specialCustomer').value)return;if(!del&&(input.value.trim()===''||!input.checkValidity()||!Number.isFinite(Number(input.value)))){el('specialMessage').textContent='Enter a valid nonnegative price.';return;}save.disabled=remove.disabled=true;try{const result=del?await supabaseClient.from('gans_customer_prices').delete().eq('user_id',uid).eq('product_id',p.id):await supabaseClient.from('gans_customer_prices').upsert({user_id:uid,product_id:p.id,special_price:Number(input.value)},{onConflict:'user_id,product_id'});if(result.error)throw result.error;if(uid!==el('specialCustomer').value)return;await loadSpecialPrices();el('specialMessage').textContent=del?'Special price removed.':'Special price saved.';}catch(e){el('specialMessage').textContent=e.message;}finally{save.disabled=false;remove.disabled=!specialPrices.has(key);}}
+ save.onclick=()=>change(false);remove.onclick=()=>change(true);
+ const fallback=()=>{const d=document.createElement('div');d.className='catalog-placeholder';d.textContent='No photo available';return d;};
+ let url;try{url=new URL(p.image_url);if(!['https:','http:'].includes(url.protocol))url=null;}catch{}
+ if(url){const img=document.createElement('img');img.loading='lazy';img.alt=p.name||'Product';img.onerror=()=>img.replaceWith(fallback());img.src=url.href;row.append(img);}else row.append(fallback());
+ const info=document.createElement('div');info.className='special-product-info';
+ const field=document.createElement('label');field.textContent='Special price ($)';field.append(input);
+ const actions=document.createElement('div');actions.className='actions';actions.append(save,remove);info.append(title,regular,field,actions);row.append(info);section.append(row);
+ });
+ }
+}
+
+    checkLogin();
+
+document.getElementById('createLoginForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const msg = document.getElementById('createLoginMessage');
+  const btn = this.querySelector('button');
+  btn.disabled = true; msg.textContent = 'Creating account...';
+  try {
+    const {data,error} = await supabaseClient.functions.invoke('swift-task', {body:{email:document.getElementById('customerLoginEmail').value.trim(),password:document.getElementById('customerLoginPassword').value}});
+    if(error){let detail; try { detail = await error.context.json(); } catch {} throw new Error(detail?.error || error.message);}
+    if(!data?.success) throw new Error(data?.error || 'Account creation was not confirmed.');
+    const email=el('customerLoginEmail').value.trim().toLowerCase();this.reset();
+    const loaded=await loadCustomers();const a=loginAccounts.find(x=>String(x.email).toLowerCase()===email);
+    if(loaded&&a){const c=customers.find(x=>x.login_user_id===a.user_id);if(c)editCustomer(c);else resetCustomerForm(a.user_id);el('customerFormTitle').scrollIntoView({behavior:'smooth'});}
+    msg.textContent='Customer login created and approved. '+(loaded&&a?'Now save the linked business details below.':'Refresh Manage Customers to link the business details.');msg.style.color='#86efac';
+  } catch(error) {msg.textContent=error.message; msg.style.color='#ff8a80';}
+  finally {document.getElementById('customerLoginPassword').value=''; btn.disabled=false;}
+});
+  </script>
+</body>
+</html>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Gans Merchandise Admin</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0d0d0d;
+      color: white;
+    }
+
+    .header {
+      padding: 20px;
+      text-align: center;
+      background: #050505;
+      border-bottom: 1px solid #333;
+    }
+
+    .header h1 {
+      margin: 0;
+      color: #f1c232;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    .card {
+      padding: 20px;
+      margin-bottom: 20px;
+      background: #181818;
+      border: 1px solid #333;
+      border-radius: 12px;
+    }
+
+    h2 {
+      color: #f1c232;
+    }
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      padding: 13px;
+      margin: 7px 0 15px;
+      color: white;
+      font-size: 16px;
+      background: #222;
+      border: 1px solid #555;
+      border-radius: 8px;
+    }
+
+    textarea {
+      min-height: 90px;
+    }
+
+    button {
+      padding: 12px 18px;
+      font-size: 16px;
+      cursor: pointer;
+      border: 0;
+      border-radius: 8px;
+    }
+
+    .primary {
+      width: 100%;
+      color: black;
+      font-weight: bold;
+      background: #f1c232;
+    }
+
+    .danger {
+      color: white;
+      background: #c62828;
+    }
+
+    .edit {
+      color: white;
+      background: #1976d2;
+    }
+
+    .logout {
+      float: right;
+      color: white;
+      background: #555;
+    }
+
+    #adminArea {
+      display: none;
+    }
+
+    #message,
+    #loginMessage {
+      padding: 10px 0;
+      color: #f1c232;
+    }
+
+    small {
+      display: block;
+      margin: -7px 0 15px;
+      color: #aaa;
+    }
+
+    .dashboard-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .dashboard-tab {
+      min-height: 58px;
+      color: white;
+      font-weight: bold;
+      background: #222;
+      border: 1px solid #555;
+    }
+
+    .dashboard-tab.active {
+      color: #000;
+      background: #f1c232;
+      border-color: #f1c232;
+    }
+
+    .dashboard-section {
+      display: none;
+    }
+
+    .dashboard-section.active {
+      display: block;
+    }
+
+    .orders-toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .orders-toolbar input {
+      flex: 1;
+      margin: 0;
+    }
+
+    .orders-toolbar button {
+      color: #000;
+      font-weight: bold;
+      background: #f1c232;
+    }
+
+    .order-count {
+      padding: 12px;
+      margin-bottom: 12px;
+      color: #b8dcff;
+      background: #173b65;
+      border-radius: 8px;
+    }
+
+    .order {
+      padding: 18px;
+      margin: 16px 0;
+      background: #121212;
+      border: 1px solid #3b3b3b;
+      border-radius: 12px;
+    }
+
+    .order-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #333;
+    }
+
+    .order-number {
+      color: #f1c232;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .order-date {
+      margin-top: 4px;
+      color: #aaa;
+      font-size: 13px;
+    }
+
+    .order-total {
+      font-size: 21px;
+      font-weight: bold;
+      text-align: right;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 5px 9px;
+      margin-top: 6px;
+      color: #b8dcff;
+      font-size: 12px;
+      background: #173b65;
+      border-radius: 999px;
+    }
+
+    .customer-profile {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .detail {
+      padding: 11px;
+      overflow-wrap: anywhere;
+      background: #1d1d1d;
+      border-radius: 8px;
+    }
+
+    .detail.full {
+      grid-column: 1 / -1;
+    }
+
+    .detail-label {
+      display: block;
+      margin-bottom: 5px;
+      color: #999;
+      font-size: 11px;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+    }
+
+    .order-items {
+      width: 100%;
+      margin-top: 8px;
+      border-collapse: collapse;
+    }
+
+    .order-items th,
+    .order-items td {
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid #333;
+    }
+
+    .order-items th {
+      color: #aaa;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .order-items th:last-child,
+    .order-items td:last-child {
+      text-align: right;
+    }
+
+    .empty {
+      padding: 25px 0;
+      color: #aaa;
+      text-align: center;
+    }
+
+    .error {
+      color: #ff8a80;
+    }
+
+    [hidden] { display: none !important; }
+    .product-category { margin: 20px 0; }
+    .product-category summary { padding: 15px; background: #252525; color: #fff; border: 1px solid #555; border-radius: 8px; cursor: pointer; font-weight: 700; }
+    .product-category summary:hover, .product-category summary:focus-visible { border-color: #e6b940; }
+    .product-category[open] summary { color: #f1c232; margin-bottom: 12px; }
+    .product-category .product { padding-left: 12px; padding-right: 12px; }
+    .product {
+      padding: 15px 0;
+      border-top: 1px solid #444;
+    }
+
+    .product img {
+      display: block;
+      max-width: 150px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 620px) {
+      .customer-profile {
+        grid-template-columns: 1fr;
+      }
+
+      .detail.full {
+        grid-column: auto;
+      }
+
+      .order-header {
+        display: block;
+      }
+
+      .order-total {
+        margin-top: 12px;
+        text-align: left;
+      }
+
+      .orders-toolbar {
+        flex-direction: column;
+      }
+
+      .order-items {
+        font-size: 13px;
+      }
+    }
+  
+.order-categories{display:flex;flex-direction:column;gap:7px;max-height:240px;overflow-y:auto;padding:4px;margin-bottom:15px;border:1px solid #444;border-radius:8px}
+.order-categories button{background:#252525;color:white;text-align:left;border:1px solid #444;flex-shrink:0}
+.order-categories button.active{background:#f1c232;color:#111;font-weight:bold}
+.order-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;max-height:650px;overflow-y:auto;padding:4px}
+.catalog-product{background:#222;border:1px solid #444;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere}
+.catalog-product img,.catalog-placeholder{width:100%;height:140px;object-fit:contain;background:#333;border-radius:6px}
+.catalog-placeholder{display:grid;place-items:center;color:#aaa;font-size:13px}
+.catalog-product input{margin:0;padding:8px}.catalog-product button{margin-top:auto;padding:10px;font-size:14px}.catalog-product button:disabled{opacity:.45;cursor:not-allowed}
+.catalog-price{color:#f1c232;font-weight:bold}#catalogStatus{color:#aaa;font-size:14px}
+.status-editor{font-size:14px;text-align:left;margin-top:12px;min-width:160px}.status-editor select{margin:5px 0 8px}.status-feedback{font-size:12px;color:#f1c232;overflow-wrap:anywhere}
+
+.status-editor{position:relative;display:inline-block;min-width:0;text-align:right;margin-top:4px}.status-popup{position:relative}.status-popup summary{cursor:pointer;list-style:none;font-size:14px}.status-popup summary::-webkit-details-marker{display:none}.status-popup summary::after{content:' ▾'}.status-options{position:absolute;right:0;top:100%;z-index:10;min-width:145px;background:#222;border:1px solid #555;border-radius:9px;padding:5px;box-shadow:0 6px 18px #0008}.status-options button{display:block;width:100%;text-align:left;background:transparent;color:white;font-size:14px;padding:9px}.status-options button:hover{background:#444}.status-popup [data-status="Pending"]{color:#facc15}.status-popup [data-status="Shipped"]{color:#93c5fd}.status-popup [data-status="Delivered"]{color:#86efac}.status-feedback{margin:4px 0;max-width:180px}.status-feedback:empty{display:none}
+.special-product{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}.special-product img,.special-product .catalog-placeholder{width:120px;height:120px;object-fit:contain;background:#333;border-radius:8px}.special-product p{margin:0 0 8px}.special-product .actions{flex-wrap:wrap}.special-product .actions button:disabled{opacity:.5}@media(max-width:480px){.special-product{grid-template-columns:80px minmax(0,1fr)}.special-product img,.special-product .catalog-placeholder{width:80px;height:80px}.special-product button{font-size:13px;padding:9px}}
+
+    /* Responsive admin layout */
+    :root {
+      --gold: #f1c232;
+      --panel: #181818;
+      --surface: #222;
+      --border: #3c3c3c;
+      --muted: #b7b7b7;
+      color-scheme: dark;
+    }
+    body { line-height: 1.45; }
+    .container { max-width: 1180px; padding: 24px; }
+    #loginArea { max-width: 460px; margin: 36px auto; }
+    .card { min-width: 0; padding: 24px; }
+    .card h2 { margin: 0 0 14px; font-size: 22px; line-height: 1.3; }
+    .card h3 { margin: 22px 0 12px; font-size: 17px; line-height: 1.35; }
+    .card p { overflow-wrap: anywhere; }
+    .card > p:empty, [role="status"]:empty { display: none; }
+    .header h1 { font-size: clamp(23px, 3vw, 30px); }
+    .header p { color: var(--muted); margin: 5px 0 0; }
+    .dashboard-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 18px 0 0; gap: 10px; }
+    .dashboard-tab { min-height: 50px; padding: 10px; font-size: 14px; overflow-wrap: anywhere; }
+    input, textarea, select { min-width: 0; max-width: 100%; }
+    select { text-overflow: ellipsis; }
+    button { line-height: 1.3; overflow-wrap: anywhere; transition: background .15s, border-color .15s; }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--gold); outline-offset: 3px;
+    }
+    .secondary-btn { color: #eee; background: #303030; border: 1px solid #505050; font-weight: 600; }
+    .secondary-btn:hover:not(:disabled) { background: #3c3c3c; border-color: #777; }
+    .primary:hover:not(:disabled) { background: #ffda64; }
+    .field-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+    .field { min-width: 0; }
+    .field > label { display: block; font-size: 14px; font-weight: 600; color: #dedede; margin: 0 0 7px; }
+    .field input, .field select { margin: 0; }
+    .field.full, .field-grid > .full { grid-column: 1 / -1; }
+    .field-note { font-size: 13px; color: var(--muted); margin: 8px 0 0; line-height: 1.5; }
+    .section-description { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 0 0 20px; }
+    .form-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+    .form-actions button { flex: 1 1 170px; min-height: 44px; width: auto; }
+    .form-actions button.primary { flex: 2 1 230px; }
+    .form-feedback:not(:empty) { margin: 16px 0 0; padding: 12px 14px; border-left: 3px solid var(--gold); border-radius: 7px; background: #26231a; color: #f7e6ab; font-size: 14px; overflow-wrap: anywhere; }
+    .customer-lookup { margin-bottom: 14px; }
+    .customer-match-count { margin: 3px 0 12px; }
+    .customer-match-count:empty { display: none; }
+    #specialCustomer optgroup, #orderCustomer optgroup { font-weight: 700; }
+    #specialCustomer option, #orderCustomer option { font-weight: 400; }
+    .special-account-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 12px; margin-bottom: 16px; }
+    .special-account-row button { min-height: 46px; white-space: nowrap; }
+    #specialAccountPreview:not(:empty) { padding: 10px 12px; border: 1px solid var(--border); background: #202020; border-radius: 8px; margin: -4px 0 16px; color: #d8d8d8; font-size: 13px; overflow-wrap: anywhere; }
+    #specialAccountPreview:empty { display: none; }
+    #specialSearch, #specialCategory { margin: 0; }
+    .special-filters { padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: #1d1d1d; }
+    .special-product { display: grid; grid-template-columns: 108px minmax(0,1fr); align-items: start; gap: 16px; padding: 16px !important; margin: 10px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+    .special-product img, .special-product .catalog-placeholder { width: 108px; height: 108px; margin: 0; object-fit: contain; border-radius: 8px; }
+    .special-product img { background: #f8f8f8; }
+    .special-product-info { min-width: 0; display: grid; gap: 9px; }
+    .special-product-title { font-size: 16px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
+    .special-product-info p { margin: 0; }
+    .special-product-regular { color: var(--muted); font-size: 14px; }
+    .special-product-info label { font-size: 13px; color: #dedede; font-weight: 600; }
+    .special-product-info input { margin: 5px 0 0; max-width: 280px; }
+    .special-product .actions { gap: 9px; margin-top: 2px; display: flex; flex-wrap: wrap; }
+    .special-product .actions button { flex: 0 1 auto; width: auto; padding: 10px 13px; font-size: 14px; }
+    #customerList { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,400px),1fr)); gap: 14px; }
+    .customer-card { background: #202020; border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 15px; min-width: 0; }
+    .customer-card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .customer-card-title { font-size: 17px; font-weight: 700; line-height: 1.4; min-width: 0; flex: 1 1 170px; overflow-wrap: anywhere; }
+    .account-badge { flex: 0 0 auto; display: inline-block; font-size: 12px; line-height: 1.3; font-weight: 700; border: 1px solid #5a512b; background: #3d3420; color: #f7d774; border-radius: 999px; padding: 5px 9px; }
+    .account-badge.approved { border-color: #336548; background: #203d2b; color: #a3e7b3; }
+    .account-badge.suspended, .account-badge.declined { border-color: #774343; color: #ffb5af; background: #452929; }
+    .customer-details { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 0; }
+    .customer-details > div { min-width: 0; padding: 10px 11px; border-radius: 7px; background: #191919; }
+    .customer-details .full { grid-column: 1 / -1; }
+    .customer-details dt { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .customer-details dd { margin: 0; color: #f5f5f5; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+    .customer-card > p { margin: 0; color: var(--muted); font-size: 14px; }
+    .customer-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+    .customer-actions button { min-width: 0; flex: 1 1 120px; width: auto; font-size: 13px; padding: 10px; }
+    .customer-actions button.primary { font-weight: 700; }
+    .order-delivery:not(:empty) { background: #202020; border: 1px solid var(--border); border-radius: 10px; padding: 15px; margin: 16px 0 10px; white-space: pre-line; color: #e9e9e9; overflow-wrap: anywhere; }
+    .pricing-feedback:not(:empty) { color: #f5d675; font-size: 13px; line-height: 1.5; margin: 0 0 18px; }
+    .order-categories { display: flex; flex-direction: row; flex-wrap: wrap; max-height: 164px; overflow-y: auto; gap: 8px; padding: 10px; border-color: var(--border); }
+    .order-categories button { min-height: 38px; font-size: 13px; padding: 9px 12px; }
+    .order-catalog { grid-template-columns: repeat(auto-fill,minmax(min(100%,220px),1fr)); gap: 14px; max-height: 720px; padding: 3px; align-items: stretch; }
+    .catalog-product { padding: 14px; gap: 12px; border-radius: 12px; }
+    .catalog-product img, .catalog-product > .catalog-placeholder { height: 172px; width: 100%; border-radius: 8px; object-fit: contain; }
+    .catalog-product img { background: #f8f8f8; }
+    .catalog-product-name { font-size: 15px; line-height: 1.4; min-height: 3.9em; overflow-wrap: anywhere; }
+    .catalog-price { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-height: 96px; color: var(--gold); font-weight: 700; }
+    .catalog-price-amount { font-size: 23px; line-height: 1.15; letter-spacing: -.3px; }
+    .catalog-price-badge { display: block; font-size: 11px; line-height: 1.3; font-weight: 700; color: #ffe5a0; background: #40351b; border: 1px solid #7e6428; border-radius: 99px; padding: 4px 8px; }
+    .catalog-regular-price { font-size: 13px; color: var(--muted); font-weight: 400; line-height: 1.4; }
+    .catalog-product > label { display: block; color: #d7d7d7; font-size: 13px; font-weight: 600; margin-top: auto; }
+    .catalog-product input { margin: 6px 0 0; padding: 10px 12px; }
+    .catalog-product button { margin-top: 0; min-height: 42px; padding: 10px 7px; }
+    .cart-list { display: grid; gap: 8px; }
+    .cart-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 14px; padding: 14px; background: #202020; border: 1px solid var(--border); border-radius: 9px; min-width: 0; }
+    .cart-item-name { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+    .cart-item-info { color: var(--muted); font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
+    .cart-item-total { font-weight: 700; color: #f7db81; white-space: nowrap; }
+    .cart-row button { font-size: 13px; padding: 9px 12px; }
+    #cartTotal { background: #242117; border: 1px solid #655429; border-radius: 9px; padding: 15px; color: #f7db81; overflow-wrap: anywhere; }
+    .order-items { table-layout: auto; overflow-wrap: anywhere; }
+    @media (min-width: 1050px) { .dashboard-nav { grid-template-columns: repeat(6,minmax(0,1fr)); } }
+    @media (max-width: 650px) {
+      .container { padding: 12px; }
+      .card { padding: 16px; border-radius: 11px; }
+      .card h2 { font-size: 20px; }
+      .dashboard-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .field-grid, .special-account-row { grid-template-columns: minmax(0,1fr); }
+      .special-account-row button { justify-self: start; }
+      .special-filters { padding: 12px; }
+      .field-grid { gap: 13px; }
+      .order-catalog { grid-template-columns: repeat(auto-fill,minmax(min(100%,180px),1fr)); max-height: none; gap: 10px; }
+      .catalog-product { padding: 11px; gap: 10px; }
+      .catalog-product img, .catalog-product > .catalog-placeholder { height: 145px; }
+      .catalog-product-name { min-height: 2.8em; }
+      .catalog-price-amount { font-size: 21px; }
+      .special-product { grid-template-columns: 84px minmax(0,1fr); gap: 12px; padding: 12px !important; }
+      .special-product img, .special-product .catalog-placeholder { width: 84px; height: 84px; }
+      .special-product .actions button { flex: 1 1 125px; }
+      .customer-card { padding: 14px; gap: 12px; }
+      .cart-row { grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
+      .cart-row .cart-item-copy { grid-column: 1 / -1; }
+    }
+    @media (max-width: 390px) {
+      .customer-details { grid-template-columns: minmax(0,1fr); }
+      .special-product { grid-template-columns: minmax(0,1fr); }
+      .form-actions button, .form-actions button.primary { flex-basis: 100%; }
+      .order-catalog { grid-template-columns: minmax(0,1fr); }
+    }
+
+    .geo-lookup {padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: #1d1d1d; margin: 0 0 16px;}
+    .geo-toolbar {display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:16px; flex-wrap:wrap;}
+    .geo-instruction {margin:0; color:#d1d1d1; font-size:14px;}
+    .geo-toolbar button {margin:0; width:auto; padding:9px 13px; font-size:13px;}
+    .geo-grid {display:grid; grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+    .geo-grid select {min-height:45px;}
+    .geo-path {color:#f2d47c; font-size:13px; margin-top:12px; overflow-wrap:anywhere;}
+    .geo-customer-title {display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap;}
+    .geo-customer-title h3 {margin:17px 0 10px;}
+    .geo-customer-title p {margin:0 0 10px;}
+    .geo-results {display:grid; gap:8px; max-height:330px; padding:2px; overflow:auto;}
+    .geo-customer {display:flex; align-items:center; justify-content:space-between; text-align:left; gap:14px; margin:0; padding:12px 14px; border:1px solid #454545; border-radius:9px; background:#242424; color:#ededed; font-size:14px; width:100%;}
+    .geo-customer:hover:not(:disabled) {border-color:#e5bd4a; background:#2e2b23;}
+    .geo-customer[aria-pressed="true"] {border-color:#f3c343; background:#332c1a;}
+    .geo-person {display:grid; gap:3px; min-width:0; overflow-wrap:anywhere;}
+    .geo-person strong {font-size:15px;}
+    .geo-person > span {font-weight:400;color:#d9d9d9;font-size:14px;}
+    .geo-person .geo-email {font-size:13px;color:#bdbdbd;}
+    .geo-select-label {flex:0 0 auto; color:#f5d477;font-size:13px;font-weight:700;}
+    .geo-lookup [hidden] {display:none !important;}
+    @media(max-width:650px){.geo-grid {grid-template-columns:1fr;gap:12px}.geo-lookup {padding:12px}.geo-customer {padding:10px;gap:9px}}
+
+    /* Credit and payment tracking */
+    .payment-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:16px 0}
+    .payment-metric{min-width:0;background:#222;border:1px solid #414141;border-radius:12px;padding:16px}
+    .payment-metric span{display:block;color:#bbb;font-size:13px}
+    .payment-metric strong{display:block;font-size:clamp(20px,2.4vw,28px);line-height:1.2;margin:8px 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+    .payment-metric em{display:block;color:#aaa;font-size:12px;font-style:normal;line-height:1.4}
+    .payment-metric.received strong{color:#86efac}
+    .payment-metric.credit strong{color:#f1c232}
+    .payment-metric.unknown strong{color:#c4c4c4}
+    .orders-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,205px) auto;align-items:center}
+    #orderPaymentFilter{margin:0;min-height:45px}
+    .order-payment-panel{border:1px solid #454545;border-radius:10px;margin:14px 0 18px;background:#1b1b1b;overflow:hidden}
+    .payment-overview{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 14px}
+    .payment-identity{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#ccc;font-size:13px}
+    .payment-badge{display:inline-flex;align-items:center;padding:5px 10px;border:1px solid transparent;border-radius:999px;font-size:13px;font-weight:750;white-space:nowrap}
+    .payment-badge[data-payment-status="Credit"]{color:#ffe19a;background:#483915;border-color:#6c5520}
+    .payment-badge[data-payment-status="Paid"]{color:#9cf0b5;background:#1d432d;border-color:#356146}
+    .payment-badge[data-payment-status="Unrecorded"]{color:#d0d0d0;background:#353535;border-color:#5c5c5c}
+    .payment-balance{font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
+    .payment-balance strong{display:block;font-size:17px}
+    .payment-editor{border-top:1px solid #3c3c3c}
+    .payment-editor summary{padding:11px 14px;cursor:pointer;color:#f1c232;font-weight:700;font-size:14px}
+    .payment-edit-grid{padding:0 14px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+    .payment-edit-grid label{font-size:13px;color:#ccc}
+    .payment-edit-grid input,.payment-edit-grid select{margin:5px 0 0}
+    .payment-edit-grid .primary{grid-column:1/-1}
+    .payment-feedback{grid-column:1/-1;color:#f1c232;font-size:13px;margin:0}
+    .payment-date-wrap[hidden]{display:none}
+    .report-period{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:12px;align-items:end;margin:16px 0}
+    .report-period label{font-size:13px;color:#ccc}
+    .report-period input,.report-period select{margin:5px 0 0}
+    .report-period button{min-height:48px;width:auto}
+    .report-note{color:#b7b7b7;font-size:13px;line-height:1.5}
+    .report-section{border-top:1px solid #424242;margin:20px 0 0;padding-top:14px}
+    .report-detail summary{cursor:pointer;color:#f1c232;font-weight:700;padding:12px 0}
+    .profit-table-wrap{overflow-x:auto}
+    @media(max-width:650px){
+      .orders-toolbar{grid-template-columns:1fr 120px}
+      #orderSearch{grid-column:1/-1}
+      .payment-edit-grid,.report-period{grid-template-columns:1fr}
+      .report-period button{width:100%}
+      .payment-balance{text-align:left}
+      .payment-metrics{grid-template-columns:1fr 1fr;gap:8px}
+      .payment-metric{padding:12px}
+    }
+    @media(max-width:370px){.payment-metrics{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+  <header class="header">
+    <h1>Gans Merchandise</h1>
+    <p>Admin Dashboard</p>
+  </header>
+
+  <main class="container">
+    <section id="loginArea" class="card">
+      <h2>Admin Login</h2>
+
+      <label for="email">Email</label>
+      <input
+        type="email"
+        id="email"
+        placeholder="Admin email"
+      >
+
+      <label for="password">Password</label>
+      <input
+        type="password"
+        id="password"
+        placeholder="Password"
+      >
+
+      <button
+        class="primary"
+        type="button"
+        onclick="login()"
+      >
+        Login
+      </button>
+
+      <div id="loginMessage"></div>
+    </section>
+
+    <div id="adminArea">
+      <section class="card">
+        <button
+          class="logout"
+          type="button"
+          onclick="logout()"
+        >
+          Logout
+        </button>
+
+        <h2>Dashboard</h2>
+        <p>Choose what you want to manage.</p>
+
+        <div class="dashboard-nav">
+          <button
+            id="ordersTab"
+            class="dashboard-tab active"
+            type="button"
+            onclick="showAdminSection('orders')"
+          >
+            Customer Orders
+          </button>
+          <button id="profitTab" class="dashboard-tab" onclick="showAdminSection('profit')">Profit &amp; Sales</button>
+
+          <button
+            id="productsTab"
+            class="dashboard-tab"
+            type="button"
+            onclick="showAdminSection('products')"
+          >
+            Products
+          </button>
+        <button id="specialTab" class="dashboard-tab" onclick="showAdminSection('special')">Special Customer Pricing</button><button id="customersTab" class="dashboard-tab" onclick="showAdminSection('customers')">Manage Customers</button><button id="createTab" class="dashboard-tab" onclick="showAdminSection('create')">Create Order</button></div>
+      </section>
+      <section id="profitSection" class="dashboard-section">
+        <div class="card">
+          <h2>Profit &amp; Sales</h2>
+          <p class="section-description">Track money received, outstanding credit and gross profit. Gross profit excludes overhead and taxes.</p>
+          <div class="report-period">
+            <div><label for="profitPeriod">Period</label><select id="profitPeriod" onchange="loadProfit()"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom dates</option></select></div>
+            <div><label for="profitFrom">From</label><input type="date" id="profitFrom" onchange="loadProfit()"></div>
+            <div><label for="profitTo">To</label><input type="date" id="profitTo" onchange="loadProfit()"></div>
+            <button type="button" class="primary" onclick="loadProfit()">Refresh</button>
+          </div>
+          <div id="profitResults" role="status"></div>
+        </div>
+      </section>
+      <section id="specialSection" class="dashboard-section">
+        <div class="card">
+          <h2>Special Customer Pricing</h2>
+          <p class="section-description">Prices apply only to the selected website login. Minimum order: $200. Removing a special price restores the regular price.</p>
+
+          <div class="geo-lookup">
+            <div class="geo-toolbar"><p class="geo-instruction">Choose a state, then a city and ZIP code to find customers.</p><button class="secondary-btn" type="button" onclick="loadSpecialCustomers()">Refresh accounts</button></div>
+            <div class="geo-grid">
+              <div class="field"><label for="specialGeoState">State</label><select id="specialGeoState" onchange="geoChanged('special','state')" disabled><option value="">Select state</option></select></div>
+              <div class="field"><label for="specialGeoCity">City</label><select id="specialGeoCity" onchange="geoChanged('special','city')" disabled><option value="">Select state first</option></select></div>
+              <div class="field"><label for="specialGeoZIP">ZIP code</label><select id="specialGeoZIP" onchange="geoChanged('special','zip')" disabled><option value="">Select city first</option></select></div>
+            </div>
+            <div class="geo-path" id="specialGeoPath" aria-live="polite"></div>
+            <div id="specialGeoCustomerPanel" hidden>
+              <div class="geo-customer-title"><h3>Customers in selected ZIP code</h3><p id="specialCustomerCount" class="field-note customer-match-count" aria-live="polite"></p></div>
+              <div class="field customer-lookup"><label for="specialCustomerSearch">Search customer name, business or email</label><input id="specialCustomerSearch" type="search" placeholder="Search customer name or email" oninput="filterSpecialCustomers()" disabled></div>
+              <div class="geo-results" id="specialGeoResults" role="group" aria-label="Choose customer"></div>
+            </div>
+            <select id="specialCustomer" onchange="loadSpecialPrices()" hidden aria-hidden="true" tabindex="-1"></select>
+          </div>
+          <p id="specialAccountPreview" aria-live="polite"></p>
+          <div class="field-grid special-filters">
+            <div class="field"><label for="specialSearch">Search products</label><input id="specialSearch" placeholder="Product name or category" oninput="renderSpecialPrices()"></div>
+            <div class="field"><label for="specialCategory">Filter by category</label><select id="specialCategory" onchange="renderSpecialPrices()"><option value="">All categories</option></select></div>
+          </div>
+          <p class="field-note">Open a category to view products and pictures.</p>
+          <p id="specialMessage" class="form-feedback" role="status"></p>
+          <div id="specialList"></div>
+        </div>
+      </section>
+      <section id="customersSection" class="dashboard-section">
+        <div class="card">
+          <h2>Create Customer Login Account</h2>
+          <p class="section-description">Create an approved website login, then save the customer's business details below.</p>
+          <form id="createLoginForm">
+            <div class="field-grid">
+              <div class="field"><label for="customerLoginEmail">Customer email</label><input id="customerLoginEmail" type="email" autocomplete="off" required></div>
+              <div class="field"><label for="customerLoginPassword">Initial password (at least 12 characters)</label><input id="customerLoginPassword" type="password" minlength="12" autocomplete="new-password" required></div>
+            </div>
+            <div class="form-actions"><button class="primary" type="submit">Create Customer Account</button></div>
+          </form>
+          <p id="createLoginMessage" class="form-feedback" role="status"></p>
+        </div>
+        <div class="card">
+          <h2 id="customerFormTitle">Create / link customer profile</h2>
+          <form id="customerForm">
+            <div class="field-grid">
+              <div class="field full">
+                <label for="profileLogin">Customer login email</label><select id="profileLogin" name="login_user_id"><option value="">No website login (regular prices)</option></select>
+                <p id="profileLoginHint" class="field-note">Choose the same email used in Special Customer Pricing to link this business to that account.</p>
+              </div>
+              <div class="field"><label for="profileCompany">Business name *</label><input id="profileCompany" name="company_name" required></div>
+              <div class="field"><label for="profileContact">Contact name</label><input id="profileContact" name="customer_name"></div>
+              <div class="field"><label for="profilePhone">Phone *</label><input id="profilePhone" name="phone" type="tel" required></div>
+              <div class="field"><label for="profileEmail">Order contact email (optional for customers without a login)</label><input id="profileEmail" name="order_email" type="email"></div>
+            </div>
+            <h3>U.S. delivery address</h3>
+            <div class="field-grid">
+              <div class="field"><label for="profileCountry">Country</label><input id="profileCountry" value="United States" disabled></div>
+              <div class="field"><label for="profileStreet">Street address *</label><input id="profileStreet" name="address_line1" required></div>
+              <div class="field"><label for="profileSuite">Suite, unit, floor</label><input id="profileSuite" name="address_line2"></div>
+              <div class="field"><label for="profileCity">City *</label><input id="profileCity" name="city" required></div>
+              <div class="field"><label for="usStates">State *</label><select name="state" id="usStates" required></select></div>
+              <div class="field"><label for="profileZip">ZIP code *</label><input id="profileZip" name="zip_code" pattern="[0-9]{5}(-[0-9]{4})?" required></div>
+            </div>
+            <div class="form-actions">
+              <button class="primary" id="saveCustomer" type="submit" disabled>Save Customer</button>
+              <button class="secondary-btn" type="button" onclick="resetCustomerForm()">New / Cancel</button>
+            </div>
+          </form>
+          <p id="customerMessage" class="form-feedback" role="status"></p>
+        </div>
+        <div class="card">
+          <h2>Customers &amp; login accounts</h2>
+          <div class="field"><label for="customerSearch">Find a customer</label><input id="customerSearch" placeholder="Search ZIP, business, login email, phone or city" oninput="renderCustomers()"></div>
+          <div id="customerList" style="margin-top:16px"></div>
+        </div>
+      </section>
+      <section id="createSection" class="dashboard-section">
+        <div class="card">
+          <h2>Create Order</h2>
+
+          <div class="geo-lookup">
+            <div class="geo-toolbar"><p class="geo-instruction">Choose a state, then a city and ZIP code to find customers.</p></div>
+            <div class="geo-grid">
+              <div class="field"><label for="orderGeoState">State</label><select id="orderGeoState" onchange="geoChanged('order','state')" disabled><option value="">Select state</option></select></div>
+              <div class="field"><label for="orderGeoCity">City</label><select id="orderGeoCity" onchange="geoChanged('order','city')" disabled><option value="">Select state first</option></select></div>
+              <div class="field"><label for="orderGeoZIP">ZIP code</label><select id="orderGeoZIP" onchange="geoChanged('order','zip')" disabled><option value="">Select city first</option></select></div>
+            </div>
+            <div class="geo-path" id="orderGeoPath" aria-live="polite"></div>
+            <div id="orderGeoCustomerPanel" hidden>
+              <div class="geo-customer-title"><h3>Customers in selected ZIP code</h3><p id="orderCustomerCount" class="field-note customer-match-count" aria-live="polite"></p></div>
+              <div class="field customer-lookup"><label for="orderCustomerSearch">Search customer name, business or email</label><input id="orderCustomerSearch" type="search" placeholder="Search customer name or email" oninput="filterOrderCustomers()" disabled></div>
+              <div class="geo-results" id="orderGeoResults" role="group" aria-label="Choose customer"></div>
+            </div>
+            <select id="orderCustomer" onchange="showDelivery()" hidden aria-hidden="true" tabindex="-1"></select>
+          </div>
+          <p id="delivery" class="order-delivery"></p>
+          <p id="orderPricingStatus" class="pricing-feedback" role="status"></p>
+        </div>
+        <div class="card">
+          <h2>Products</h2>
+          <h3>Browse categories</h3><div id="orderCategories" class="order-categories" aria-label="Product categories"></div>
+          <div class="field"><label for="orderProductSearch">Search products</label><input id="orderProductSearch" placeholder="Search by product name or category" oninput="renderOrderProducts()"></div>
+          <p id="catalogStatus" role="status"></p><button type="button" id="retryOrderCatalog" class="secondary-btn" onclick="loadOrderProducts()" hidden>Retry loading products</button><div id="orderCatalog" class="order-catalog"></div>
+        </div>
+        <div class="card">
+          <h2>Your order</h2>
+          <div id="cart" class="cart-list"></div>
+          <h3 id="cartTotal">Total: $0.00</h3>
+          <button class="primary" id="submitOrder" onclick="placeOrder()" type="button">Place Order</button>
+          <p id="orderMessage" class="form-feedback" role="status"></p>
+        </div>
+      </section>
+      <section
+        id="ordersSection"
+        class="dashboard-section active"
+      >
+        <div class="card">
+          <h2>Customer Order History</h2>
+          <div id="orderPaymentSummary" class="payment-metrics" aria-live="polite"></div>
+
+          <div class="orders-toolbar">
+            <input
+              type="text"
+              id="orderSearch"
+              placeholder="Search orders..."
+              oninput="searchOrders()"
+            >
+
+            <select id="orderPaymentFilter" aria-label="Filter by payment status" onchange="searchOrders()">
+              <option value="">All payments</option>
+              <option value="Credit">Credit / unpaid</option>
+              <option value="Paid">Paid</option>
+              <option value="Unrecorded">Not recorded</option>
+            </select>
+            <button type="button" onclick="loadOrders()">Refresh</button>
+          </div>
+
+          <div id="orderCount"></div>
+
+          <div id="orders">
+            <div class="empty">Loading orders...</div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="productsSection"
+        class="dashboard-section"
+      >
+        <div class="card">
+          <h2 id="productFormTitle">Add Product</h2>
+
+          <input type="hidden" id="productId">
+
+          <label for="name">Product Name</label>
+          <input
+            type="text"
+            id="name"
+            placeholder="Product name"
+          >
+
+          <label for="stockQuantity">Stock quantity (selling units)</label><input type="number" id="stockQuantity" min="0" max="2147483647" step="1" placeholder="Enter actual quantity"><small>Leave unchanged when editing other product details.</small><label for="purchasePrice">Purchase price per selling unit ($, private)</label><input type="number" id="purchasePrice" min="0" step="0.0001" placeholder="Unknown / not entered"><small id="unitProfit"></small><label for="price">Selling price (optional)</label>
+          <input
+            type="number"
+            id="price"
+            step="0.01"
+            min="0"
+            placeholder="Leave blank to add later"
+          >
+
+          <small>
+            The product can be saved without a price. A price can be added later by editing the product.
+          </small>
+
+          <label for="category">Category</label>
+          <input
+            type="text"
+            id="category"
+            placeholder="Category"
+          >
+
+          <label for="description">Description</label>
+          <textarea
+            id="description"
+            placeholder="Product description"
+          ></textarea>
+
+          <label for="photo">Product Photo</label>
+          <input
+            type="file"
+            id="photo"
+            accept="image/*"
+          >
+
+          <div id="message"></div>
+
+          <button
+            class="primary"
+            type="button"
+            onclick="saveProduct()"
+          >
+            Save Product
+          </button>
+        </div>
+
+        <div class="card">
+          <h2>Your Products</h2>
+
+          <input
+            type="text"
+            id="productSearch"
+            placeholder="Search products (opens matching categories)..."
+            oninput="searchProducts()"
+          >
+
+          <select id="productCategoryFilter" onchange="searchProducts()" aria-label="Filter by category"><option value="">All categories</option></select>
+          <p>Click a category to open or close its products.</p>
+          <div id="products"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL =
+      "https://elwrivtrnymkxmdvffyd.supabase.co";
+
+    const SUPABASE_KEY =
+      "sb_publishable_zLn1w_RtuBH1tQt58kcQlA_I6VFi4jb";
+
+    const supabaseClient = supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY,
+      {
+        auth: {
+          storageKey: "gans-admin-auth-v1",
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false
+        }
+      }
+    );
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatMoney(value) {
+      return "$" + Number(value || 0).toFixed(2);
+    }
+
+    function formatAddress(order) {
+      const cityStateZip = [
+        order.city,
+        order.state,
+        order.zip_code
+      ]
+        .filter(Boolean)
+        .join(", ");
+
+      return [
+        order.address_line1,
+        order.address_line2,
+        cityStateZip
+      ]
+        .filter(Boolean)
+        .map(escapeHtml)
+        .join("<br>");
+    }
+
+    async function login() {
+      const message =
+        document.getElementById("loginMessage");
+
+      const email =
+        document.getElementById("email").value.trim();
+
+      const password =
+        document.getElementById("password").value;
+
+      if (!email || !password) {
+        message.textContent =
+          "Please enter your email and password.";
+        return;
+      }
+
+      message.textContent = "Signing in...";
+
+      const { error } =
+        await supabaseClient.auth.signInWithPassword({
+          email,
+          password
+        });
+
+      if (error) {
+        message.textContent =
+          "Login failed: " + error.message;
+        return;
+      }
+
+      message.textContent = "";
+      showAdmin();
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut({ scope: "local" });
+      customers=[]; loginAccounts=[]; customersReady=false; customerRequest++; orderPriceRequest++; orderPriceReady=false; activeOrderCustomer=''; activeOrderLogin=null; orderSpecialPrices.clear(); editingCustomer=null; el('orderPricingStatus').textContent=''; el('orderCustomerSearch').value=''; el('orderCustomerCount').textContent=''; orderProducts=[]; catalogReady=false; catalogLoadError=''; cart=[]; catalogRequest++; selectedOrderCategory=null; el("orderProductSearch").value=""; el("orderCategories").replaceChildren(); el("orderCatalog").replaceChildren(); el("catalogStatus").textContent=""; renderCustomers(); renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset(); document.getElementById("createLoginForm").reset(); document.getElementById("createLoginMessage").textContent="";
+
+      document.getElementById("adminArea").style.display =
+        "none";
+
+      document.getElementById("loginArea").style.display =
+        "block";
+
+      orderRequest++;
+      document.getElementById("orders").innerHTML = "";
+      el("orderPaymentSummary").replaceChildren();el("orderPaymentFilter").value="";el("orderCount").textContent="";
+      document.getElementById("products").innerHTML = "";
+      el("profitResults").replaceChildren(); clearForm(); profitRequest++; specialRequest++; specialProducts=[]; specialPrices.clear(); specialReady=false; specialCustomerChoices=[]; specialAccountsReady=false; el("specialCustomerSearch").value=""; el("specialCustomerCount").textContent=""; el("specialCustomer").replaceChildren(); el("specialAccountPreview").textContent=""; el("specialList").replaceChildren(); el("specialMessage").textContent=""; resetGeoLookup("order"); resetGeoLookup("special");
+    }
+
+    async function showAdmin() {
+      const {data,error}=await supabaseClient.rpc('gans_admin_allowed');
+      if(error||data!==true){await supabaseClient.auth.signOut({ scope: "local" });document.getElementById('loginMessage').textContent='Admin access not configured or denied. Run the SQL setup first.';return;}
+
+      document.getElementById("loginArea").style.display =
+        "none";
+
+      document.getElementById("adminArea").style.display =
+        "block";
+
+      showAdminSection("profit");
+      loadOrders();
+      loadProducts();
+    }
+
+    function showAdminSection(section, preferredCustomer) {
+      for(const name of ['orders','products','customers','create','profit','special']) {
+        document.getElementById(name+'Section').classList.toggle('active',name===section);
+        document.getElementById(name+'Tab').classList.toggle('active',name===section);
+      }
+      if(section==='customers'||section==='create') loadCustomers(preferredCustomer);
+      if(section==='create') loadOrderProducts();
+      if(section==='profit') loadProfit();
+      if(section==='orders') loadOrders();
+      if(section==='special') loadSpecialCustomers(preferredCustomer);
+    }
+    let orderRequest=0;
+    function paymentState(payment){
+      return ['Credit','Paid','Unrecorded'].includes(payment?.payment_status)?payment.payment_status:'Unrecorded';
+    }
+    function paymentLabel(status){
+      return status==='Unrecorded'?'Not recorded':status==='Credit'?'Credit / unpaid':'Paid';
+    }
+    async function fetchAllOrders(){
+      const rows=await readPages('orders','id,user_id,total,status,created_at,company_name,customer_name,phone,order_email,address_line1,address_line2,city,state,zip_code,product_summary','id');
+      return rows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id)));
+    }
+    async function fetchAllOrderItems(orderIds){
+      if(!orderIds.length)return [];
+      const wanted=new Set(orderIds.map(String));
+      const items=await readPages('order_items','id,order_id,product_name,quantity,unit_price','id');
+      return items.filter(i=>wanted.has(String(i.order_id)));
+    }
+    async function fetchOrderPayments(){
+      return readPages('gans_order_payments','order_id,payment_status,paid_on','order_id');
+    }
+    function paymentMapOf(rows){
+      return new Map(rows.map(row=>[String(row.order_id),row]));
+    }
+    function paymentMetric(label,amount,detail,kind=''){
+      return `<div class="payment-metric ${kind}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(amount)}</strong><em>${escapeHtml(detail)}</em></div>`;
+    }
+    function orderPaymentTotals(orders,payments){
+      const result={credit:0,paid:0,unrecorded:0,deliveredCredit:0,creditCount:0,paidCount:0,unrecordedCount:0};
+      for(const o of orders){
+        const state=paymentState(payments.get(String(o.id))),total=Number(o.total||0);
+        if(state==='Credit'){result.credit+=total;result.creditCount++;if(String(o.status).toLowerCase()==='delivered')result.deliveredCredit+=total;}
+        else if(state==='Paid'){result.paid+=total;result.paidCount++;}
+        else{result.unrecorded+=total;result.unrecordedCount++;}
+      }
+      return result;
+    }
+    function showOrderPaymentSummary(orders,payments){
+      const m=orderPaymentTotals(orders,payments);
+      el('orderPaymentSummary').innerHTML=
+        paymentMetric('Outstanding credit',formatMoney(m.credit),m.creditCount+' unpaid orders · all statuses','credit')+
+        paymentMetric('Money received',formatMoney(m.paid),m.paidCount+' fully paid orders','received')+
+        paymentMetric('Payment not recorded',formatMoney(m.unrecorded),m.unrecordedCount+' historical or unclassified orders','unknown');
+    }
+    function renderPaymentEditor(order,payment){
+      const status=paymentState(payment),today=nyDate(new Date()),paidDate=payment?.paid_on||today;
+      const total=formatMoney(order.total),label=paymentLabel(status);
+      const amountLabel=status==='Paid'?'Received':status==='Credit'?'Outstanding':'Unclassified amount';
+      const dateTitle=status==='Paid'&&payment?.paid_on?' · '+payment.paid_on:'';
+      return `<div class="order-payment-panel" data-order-id="${escapeHtml(order.id)}" data-current-payment="${escapeHtml(status)}">
+        <div class="payment-overview">
+          <div class="payment-identity"><span>Payment</span><span class="payment-badge" data-payment-status="${status}">${escapeHtml(label)}</span><span>${escapeHtml(dateTitle)}</span></div>
+          <div class="payment-balance"><span>${amountLabel}</span><strong>${total}</strong></div>
+        </div>
+        <details class="payment-editor">
+          <summary>${status==='Credit'?'Record payment':status==='Paid'?'Edit payment':'Set payment status'}</summary>
+          <div class="payment-edit-grid">
+            <div><label>Payment status<select class="payment-choice" onchange="updatePaymentDateField(this)">${['Credit','Paid','Unrecorded'].map(v=>`<option value="${v}" ${v===(status==='Credit'?'Paid':status)?'selected':''}>${paymentLabel(v)}</option>`).join('')}</select></label></div>
+            <div class="payment-date-wrap" ${status==='Unrecorded'?'hidden':''}><label>Date received (New York)<input class="payment-date" type="date" max="${today}" value="${escapeHtml(paidDate)}" ${status==='Unrecorded'?'disabled':''}></label></div>
+            <button type="button" class="primary" onclick="saveOrderPayment(this)">Save payment</button>
+            <p class="payment-feedback" role="status"></p>
+          </div>
+        </details>
+      </div>`;
+    }
+    function updatePaymentDateField(select){
+      const panel=select.closest('.order-payment-panel');
+      const wrap=panel.querySelector('.payment-date-wrap'),date=panel.querySelector('.payment-date');
+      wrap.hidden=select.value!=='Paid';date.disabled=wrap.hidden;
+    }
+    async function saveOrderPayment(button){
+      const panel=button.closest('.order-payment-panel'),feedback=panel.querySelector('.payment-feedback');
+      const status=panel.querySelector('.payment-choice').value;
+      const date=panel.querySelector('.payment-date').value;
+      if(button.disabled||!['Credit','Paid','Unrecorded'].includes(status))return;
+      if(status==='Paid'&&(!date||date>nyDate(new Date()))){feedback.textContent='Enter the actual date the full payment was received.';return;}
+      if(panel.dataset.currentPayment==='Paid'&&status!=='Paid'&&!confirm('Change this paid order to '+paymentLabel(status)+'? This will remove it from collected sales.'))return;
+      if(status==='Paid'&&panel.dataset.currentPayment!=='Paid'&&!confirm('Confirm that the full order amount has been received.'))return;
+      const requestAtSave=orderRequest;
+      button.disabled=true;feedback.textContent='Saving payment...';
+      try{
+        const {error}=await supabaseClient.rpc('gans_set_order_payment',{target_order_id:panel.dataset.orderId,new_status:status,payment_date:status==='Paid'?date:null});
+        if(error)throw error;
+        feedback.textContent='Payment saved.';
+        if(el('adminArea').style.display==='none')return;
+        if(requestAtSave!==orderRequest&& !el('ordersSection').classList.contains('active') && !el('profitSection').classList.contains('active'))return;
+        await loadOrders();
+        if(el('profitSection').classList.contains('active'))await loadProfit();
+      }catch(error){feedback.textContent='Could not save payment: '+error.message;}
+      finally{button.disabled=false;}
+    }
+
+    async function loadOrders() {
+      const req=++orderRequest;
+      const container =
+        document.getElementById("orders");
+
+      const countContainer =
+        document.getElementById("orderCount");
+
+      container.innerHTML =
+        '<div class="empty">Loading orders...</div>';
+
+      countContainer.innerHTML = "";
+
+      try {
+        const [orders,paymentRows]=await Promise.all([fetchAllOrders(),fetchOrderPayments()]);
+        if(req!==orderRequest)return;
+        const payments=paymentMapOf(paymentRows);
+        showOrderPaymentSummary(orders,payments);
+        if (!orders.length) {
+          container.innerHTML =
+            '<div class="empty">No customer orders were returned by Supabase.</div>';
+          return;
+        }
+
+        const orderIds =
+          orders.map(order => order.id);
+
+        const orderItems =
+          await fetchAllOrderItems(orderIds);
+        if(req!==orderRequest)return;
+
+        const itemsByOrder = new Map();
+
+        orderItems.forEach(item => {
+          const orderId = String(item.order_id);
+
+          if (!itemsByOrder.has(orderId)) {
+            itemsByOrder.set(orderId, []);
+          }
+
+          itemsByOrder.get(orderId).push(item);
+        });
+
+        countContainer.innerHTML = `
+          <div class="order-count">
+            Supabase returned
+            <strong>${orders.length}</strong>
+            visible ${orders.length === 1 ? "order" : "orders"}
+            to this admin account.
+          </div>
+        `;
+
+        container.innerHTML = orders
+          .map(order => {
+            const items =
+              itemsByOrder.get(String(order.id)) || [];
+
+            const itemsHtml = items.length
+              ? items
+                  .map(item => {
+                    const quantity =
+                      Number(item.quantity || 0);
+
+                    const unitPrice =
+                      Number(item.unit_price || 0);
+
+                    return `
+                      <tr>
+                        <td>
+                          ${escapeHtml(item.product_name)}
+                        </td>
+
+                        <td>${quantity}</td>
+
+                        <td>
+                          ${formatMoney(unitPrice)}
+                        </td>
+
+                        <td>
+                          ${formatMoney(quantity * unitPrice)}
+                        </td>
+                      </tr>
+                    `;
+                  })
+                  .join("")
+              : `
+                <tr>
+                  <td colspan="4">
+                    ${escapeHtml(
+                      order.product_summary ||
+                      "No item details are visible for this order."
+                    )}
+                  </td>
+                </tr>
+              `;
+
+            const shortId =
+              String(order.id || "")
+                .slice(0, 8)
+                .toUpperCase();
+
+            const date = order.created_at
+              ? new Date(order.created_at).toLocaleString()
+              : "Date unavailable";
+
+            const emailHtml = order.order_email
+              ? `
+                <a
+                  href="mailto:${escapeHtml(order.order_email)}"
+                  style="color:#8ab4f8"
+                >
+                  ${escapeHtml(order.order_email)}
+                </a>
+              `
+              : "Not provided";
+
+            const phoneHtml = order.phone
+              ? `
+                <a
+                  href="tel:${escapeHtml(order.phone)}"
+                  style="color:#8ab4f8"
+                >
+                  ${escapeHtml(order.phone)}
+                </a>
+              `
+              : "Not provided";
+
+            return `
+              <article class="order" data-payment-status="${paymentState(payments.get(String(order.id)))}">
+                <div class="order-header">
+                  <div>
+                    <div class="order-number">
+                      Order #${escapeHtml(shortId)}
+                    </div>
+
+                    <div class="order-date">
+                      ${escapeHtml(date)}
+                    </div>
+                  </div>
+
+                  <div class="order-total">
+                    ${formatMoney(order.total)}
+                    <br>
+
+                    <div class="status-editor" data-order-id="${escapeHtml(order.id)}">
+                      <details class="status-popup">
+                        <summary class="status order-current-status" data-status="${escapeHtml(order.status || 'Pending')}">${escapeHtml(order.status || 'Pending')}</summary>
+                        <div class="status-options">
+                          ${['Pending','Shipped','Delivered'].map(v=>`<button type="button" data-status="${v}" onclick="saveOrderStatus(this)">${v}</button>`).join('')}
+                        </div>
+                      </details>
+                      <p class="status-feedback" role="status"></p>
+                    </div>
+                  </div>
+                </div>
+
+                ${renderPaymentEditor(order,payments.get(String(order.id)))}
+                <h3>Customer profile</h3>
+
+                <div class="customer-profile">
+                  <div class="detail">
+                    <span class="detail-label">
+                      Company
+                    </span>
+
+                    ${escapeHtml(
+                      order.company_name || "Not provided"
+                    )}
+                  </div>
+
+                  <div class="detail">
+                    <span class="detail-label">
+                      Contact name
+                    </span>
+
+                    ${escapeHtml(
+                      order.customer_name || "Not provided"
+                    )}
+                  </div>
+
+                  <div class="detail">
+                    <span class="detail-label">
+                      Email
+                    </span>
+
+                    ${emailHtml}
+                  </div>
+
+                  <div class="detail">
+                    <span class="detail-label">
+                      Phone / WhatsApp
+                    </span>
+
+                    ${phoneHtml}
+                  </div>
+
+                  <div class="detail full">
+                    <span class="detail-label">
+                      Delivery address
+                    </span>
+
+                    ${formatAddress(order) || "Not provided"}
+                  </div>
+                </div>
+
+                <h3>Order items</h3>
+
+                <table class="order-items">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Boxes</th>
+                      <th>Unit price</th>
+                      <th>Line total</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    ${itemsHtml}
+                  </tbody>
+                </table>
+              </article>
+            `;
+          })
+          .join("");
+
+        searchOrders();
+      } catch (error) {
+        if(req!==orderRequest)return;
+        el('orderPaymentSummary').replaceChildren();
+        console.error("Order loading error:", error);
+
+        container.innerHTML = `
+          <div class="empty error">
+            Could not load orders:
+            ${escapeHtml(error.message || error)}
+          </div>
+        `;
+      }
+    }
+
+    async function saveOrderStatus(button) {
+      const editor=button.closest('.status-editor');
+      const popup=editor.querySelector('details');
+      const feedback=editor.querySelector('.status-feedback');
+      const status=button.dataset.status;
+      if(!['Pending','Shipped','Delivered'].includes(status)||editor.dataset.saving)return;
+      editor.dataset.saving='true';
+      const buttons=editor.querySelectorAll('button');
+      buttons.forEach(b=>b.disabled=true);feedback.textContent='Saving...';
+      try {
+        const {data,error}=await supabaseClient.from('orders').update({status}).eq('id',editor.dataset.orderId).select('id,status').single();
+        if(error)throw error;
+        const badge=editor.querySelector('summary');badge.textContent=data.status;badge.dataset.status=data.status;
+        popup.open=false;feedback.textContent='';
+        await loadProducts();
+        await loadOrders();
+      } catch(err){feedback.textContent='Could not save: '+err.message;}
+      finally{delete editor.dataset.saving;buttons.forEach(b=>b.disabled=false);}
+    }
+    document.addEventListener('click', e=>{document.querySelectorAll('.status-popup[open]').forEach(p=>{if(!p.contains(e.target))p.open=false;});});
+    document.addEventListener('keydown', e=>{if(e.key==='Escape')document.querySelectorAll('.status-popup[open]').forEach(p=>p.open=false);});
+    function searchOrders(){
+      const search=el('orderSearch').value.trim().toLowerCase(),paymentFilter=el('orderPaymentFilter').value;
+      const cards=[...document.querySelectorAll('#orders .order')];
+      let visible=0;
+      for(const order of cards){
+        const matches=order.innerText.toLowerCase().includes(search)&&(!paymentFilter||order.dataset.paymentStatus===paymentFilter);
+        order.style.display=matches?'block':'none';
+        if(matches)visible++;
+      }
+      if(cards.length)el('orderCount').innerHTML=`<div class="order-count">Showing <strong>${visible}</strong> of ${cards.length} orders</div>`;
+    }
+
+    async function loadProducts() {
+      const container =
+        document.getElementById("products");
+
+      const openCategories = new Set([...container.querySelectorAll("details[open]")].map(section => section.dataset.category));
+      container.innerHTML =
+        '<div class="empty">Loading products...</div>';
+
+      const { data, error } = await supabaseClient
+        .from("products")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        container.innerHTML = `
+          <div class="empty error">
+            ${escapeHtml(error.message)}
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = "";
+
+      let costs;
+      try { costs = new Map((await readPages('gans_product_costs','product_id,purchase_price','product_id')).map(x=>[String(x.product_id),x.purchase_price])); }
+      catch(err){container.textContent='Cannot load private costs: '+err.message;return;}
+      for(const p of data||[]) p.purchase_price=costs.get(String(p.id))??null;
+      const filter = document.getElementById("productCategoryFilter");
+      const previous = filter.value;
+      filter.replaceChildren(new Option("All categories", ""));
+      const groups = new Map();
+      for (const product of data || []) {
+        const category = String(product.category || "").trim() || "Uncategorized";
+        if (!groups.has(category)) groups.set(category, []);
+        groups.get(category).push(product);
+      }
+      const compare = (a,b) => a.localeCompare(b, undefined, {sensitivity:"base", numeric:true});
+      for (const category of [...groups.keys()].sort(compare)) {
+        filter.add(new Option(category, category));
+        const section = document.createElement("details");
+        section.className = "product-category";
+        section.dataset.category = category;
+        section.open = openCategories.has(category);
+        const heading = document.createElement("summary");
+        heading.textContent = category + " (" + groups.get(category).length + ")";
+        section.appendChild(heading);
+        container.appendChild(section);
+        groups.get(category).sort((a,b) => compare(String(a.name || ""), String(b.name || ""))).forEach(product => {
+        const item =
+          document.createElement("div");
+
+        item.className = "product";
+
+        const image = product.image_url
+          ? `
+            <img
+              loading="lazy"
+              src="${escapeHtml(product.image_url)}"
+              alt="${escapeHtml(product.name || "Product")}"
+            >
+          `
+          : "";
+
+        const displayedPrice =
+          product.price === null ||
+          product.price === undefined ||
+          product.price === ""
+            ? '<span class="status">Price pending</span>'
+            : formatMoney(product.price);
+
+        item.innerHTML = `
+          ${image}
+
+          <strong>
+            ${escapeHtml(product.name || "")}
+          </strong>
+
+          <br>
+
+          Stock: ${product.stock==null?"Unknown":Number(product.stock)===0?"0 — Out of stock":Number(product.stock)<=5?Number(product.stock)+" — Low stock":Number(product.stock)+" — In stock"}<br>Inventory cost: ${product.purchase_price==null||product.stock==null?"Unknown":formatMoney(Number(product.stock)*Number(product.purchase_price))}<br>Selling: ${displayedPrice}<br>Purchase: ${product.purchase_price==null?"Not entered":formatMoney(product.purchase_price)}<br>Unit gross profit: ${product.purchase_price==null||product.price==null?"Unknown":formatMoney(Number(product.price)-Number(product.purchase_price))}
+
+          <br>
+
+          ${escapeHtml(product.category || "")}
+
+          <p>
+            ${escapeHtml(product.description || "")}
+          </p>
+
+          <div class="actions">
+            <button
+              class="edit"
+              type="button"
+            >
+              Edit
+            </button>
+
+            <button
+              class="danger"
+              type="button"
+            >
+              Delete
+            </button>
+          </div>
+        `;
+
+        item
+          .querySelector(".edit")
+          .addEventListener("click", () => {
+            editProduct(product);
+          });
+
+        item
+          .querySelector(".danger")
+          .addEventListener("click", () => {
+            deleteProduct(product.id);
+          });
+
+        section.appendChild(item);
+        });
+      }
+      if (groups.has(previous)) filter.value = previous;
+      searchProducts();
+
+      if (!data || !data.length) {
+        container.innerHTML =
+          '<div class="empty">No products found.</div>';
+      }
+    }
+
+    function searchProducts() {
+      const search =
+        document
+          .getElementById("productSearch")
+          .value
+          .trim()
+          .toLowerCase();
+
+      const category = document.getElementById("productCategoryFilter").value;
+      document.querySelectorAll("#products .product-category").forEach(section => {
+        let visible = 0;
+        section.querySelectorAll(".product").forEach(product => {
+          const matches = (!category || section.dataset.category === category) &&
+            product.textContent.toLowerCase().includes(search);
+          product.hidden = !matches;
+          if (matches) visible++;
+        });
+        section.hidden = visible === 0;
+        if (visible && (search || category)) section.open = true;
+      });
+    }
+
+    async function saveProduct() {
+      const message =
+        document.getElementById("message");
+
+      const id =
+        document.getElementById("productId").value;
+
+      const name =
+        document.getElementById("name").value.trim();
+
+      const price =
+        document.getElementById("price").value.trim();
+
+      const category =
+        document.getElementById("category").value.trim();
+
+      const description =
+        document
+          .getElementById("description")
+          .value
+          .trim();
+
+      const photo =
+        document.getElementById("photo").files[0];
+
+      if (!name) {
+        message.textContent =
+          "Please enter a product name.";
+        return;
+      }
+
+      if (
+        price !== "" &&
+        (!Number.isFinite(Number(price)) || Number(price) < 0)
+      ) {
+        message.textContent =
+          "Please enter a valid price or leave it blank.";
+        return;
+      }
+
+      const stockText=el('stockQuantity').value.trim();
+      if(stockText!==''&&(!/^\d+$/.test(stockText)||Number(stockText)>2147483647)){message.textContent='Enter a valid whole stock quantity';return;}
+      const cost=el('purchasePrice').value.trim();
+      if(cost!==''&&(!Number.isFinite(Number(cost))||Number(cost)<0||Number(cost)>=10000000000)){message.textContent='Invalid purchase price';return;}
+      message.textContent = "Saving product...";
+
+      let imageUrl = "";
+
+      if (photo) {
+        const filename =
+          Date.now() +
+          "-" +
+          photo.name.replace(/\s+/g, "-");
+
+        const { error: uploadError } =
+          await supabaseClient.storage
+            .from("product-images")
+            .upload(filename, photo);
+
+        if (uploadError) {
+          message.textContent =
+            "Photo upload error: " +
+            uploadError.message;
+          return;
+        }
+
+        const { data } =
+          supabaseClient.storage
+            .from("product-images")
+            .getPublicUrl(filename);
+
+        imageUrl = data.publicUrl;
+      }
+
+      const productData = {
+        name,
+        price: price === "" ? null : Number(price),
+        category,
+        description
+      };
+
+      if(stockText!=='' && (!id || stockText!==el('stockQuantity').dataset.original)) productData.stock=Number(stockText);
+      if (imageUrl) {
+        productData.image_url = imageUrl;
+      }
+
+      const result = id
+        ? await supabaseClient
+            .from("products")
+            .update(productData)
+            .eq("id", id).select("id").single()
+        : await supabaseClient
+            .from("products")
+            .insert([productData]).select("id").single();
+
+      if (result.error) {
+        message.textContent =
+          result.error.message;
+        return;
+      }
+
+      const savedId=result.data.id;
+      el('productId').value=savedId;
+      const costResult=cost===''?await supabaseClient.from('gans_product_costs').delete().eq('product_id',savedId):await supabaseClient.from('gans_product_costs').upsert({product_id:savedId,purchase_price:Number(cost)});
+      if(costResult.error){message.textContent='Product saved, but purchase price failed: '+costResult.error.message+'. Retry Save Product.';return;}
+      message.textContent =
+        id
+          ? "Product updated successfully!"
+          : "Product added successfully!";
+
+      clearForm();
+      await loadProducts();
+    }
+
+    function editProduct(product) {
+      document.getElementById("productId").value =
+        product.id;
+
+      document.getElementById("name").value =
+        product.name || "";
+
+      document.getElementById("price").value =
+        product.price ?? "";
+      el("stockQuantity").value=product.stock??""; el("stockQuantity").dataset.original=el("stockQuantity").value;
+      el("purchasePrice").value=product.purchase_price??""; updateUnitProfit();
+
+      document.getElementById("category").value =
+        product.category || "";
+
+      document.getElementById("description").value =
+        product.description || "";
+
+      document.getElementById("productFormTitle").textContent =
+        "Edit Product";
+
+      document.getElementById("message").textContent =
+        "Editing " + (product.name || "product");
+
+      showAdminSection("products");
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+    }
+
+    async function deleteProduct(id) {
+      const confirmed =
+        confirm("Delete this product?");
+
+      if (!confirmed) {
+        return;
+      }
+
+      const { error } = await supabaseClient
+        .from("products")
+        .delete()
+        .eq("id", id);
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      await loadProducts();
+    }
+
+    function clearForm() {
+      document.getElementById("productId").value = "";
+      document.getElementById("name").value = "";
+      document.getElementById("price").value = "";
+      el("stockQuantity").value=""; delete el("stockQuantity").dataset.original;
+      el("purchasePrice").value=""; updateUnitProfit();
+      document.getElementById("category").value = "";
+      document.getElementById("description").value = "";
+      document.getElementById("photo").value = "";
+
+      document.getElementById("productFormTitle").textContent =
+        "Add Product";
+    }
+
+    async function checkLogin() {
+      const {
+        data: { session }
+      } = await supabaseClient.auth.getSession();
+
+      if (session) {
+        showAdmin();
+      }
+    }
+
+
+const el=id=>document.getElementById(id);
+let customers=[],orderProducts=[],cart=[];
+const states='Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming|District of Columbia'.split('|');
+el('usStates').add(new Option('Select state','')); states.forEach(x=>el('usStates').add(new Option(x,x)));
+let loginAccounts=[], customersReady=false, customerRequest=0, editingCustomer=null;
+let orderPriceRequest=0, orderPriceReady=false, activeOrderCustomer='', activeOrderLogin=null;
+let orderSpecialPrices=new Map(), submittingOrder=false;
+const accountFor=id=>loginAccounts.find(a=>String(a.user_id)===String(id));
+const customerFor=id=>customers.find(c=>String(c.id)===String(id));
+const customerAccount=c=>c?.login_user_id?accountFor(c.login_user_id):null;
+const accountLabel=a=>a.email+' — '+a.status;
+function profileOptions(preferred=''){
+  const sel=el('profileLogin');sel.replaceChildren(new Option('No website login (regular prices)',''));
+  for(const a of loginAccounts){
+    const owner=customers.find(c=>c.login_user_id===a.user_id && c.id!==editingCustomer);
+    const opt=new Option(accountLabel(a)+(owner?' — linked to '+owner.company_name:''),a.user_id);
+    opt.disabled=Boolean(owner);sel.add(opt);
+  }
+  if([...sel.options].some(o=>o.value===preferred&&!o.disabled))sel.value=preferred;
+}
+function resetCustomerForm(preferred=''){
+  editingCustomer=null;el('customerForm').reset();el('customerFormTitle').textContent='Create / link customer profile';
+  el('saveCustomer').textContent='Save Customer';profileOptions(preferred);
+  if(preferred)el('customerForm').elements.order_email.value=accountFor(preferred)?.email||'';
+  el('customerMessage').textContent='';
+}
+function editCustomer(c){
+  editingCustomer=c.id;el('customerFormTitle').textContent='Edit / link '+c.company_name;
+  el('saveCustomer').textContent='Save Changes';profileOptions(c.login_user_id||'');
+  for(const k of ['company_name','customer_name','phone','order_email','address_line1','address_line2','city','state','zip_code'])el('customerForm').elements[k].value=c[k]||'';
+  el('customerMessage').textContent='';el('customerFormTitle').scrollIntoView({behavior:'smooth'});
+}
+el('profileLogin').onchange=()=>{
+  const a=accountFor(el('profileLogin').value);
+  if(a)el('customerForm').elements.order_email.value=a.email;
+};
+el('customerForm').onsubmit=async e=>{
+  e.preventDefault();if(!customersReady)return;
+  const btn=el('saveCustomer');btn.disabled=true;
+  try{
+    const row=Object.fromEntries(new FormData(e.target));for(const k in row)row[k]=row[k].trim();
+    row.login_user_id=row.login_user_id||null;
+    const a=row.login_user_id?accountFor(row.login_user_id):null;
+    if(row.login_user_id&&!a)throw Error('Select a valid login account.');
+    if(a)row.order_email=a.email;
+    if(editingCustomer){
+      const result=await supabaseClient.from('gans_business_customers').update(row).eq('id',editingCustomer).select('id').single();if(result.error)throw result.error;
+    }else{
+      const result=await supabaseClient.from('gans_business_customers').insert(row).select('id').single();if(result.error)throw result.error;
+    }
+    resetCustomerForm();await loadCustomers();el('customerMessage').textContent='Customer profile saved'+(a?' and linked to '+a.email:'.');
+  }catch(err){el('customerMessage').textContent=err.message;}finally{btn.disabled=!customersReady;}
+};
+async function loadCustomers(preferredCustomer){
+  const request=++customerRequest, previous=el('orderCustomer').value, chosenLogin=el('profileLogin').value;
+  customersReady=false;el('saveCustomer').disabled=true;geoBusy('order');
+  orderPriceReady=false;orderPriceRequest++;renderOrderProducts();renderCart();
+  try{
+    const [rows,accounts]=await Promise.all([readPages('gans_business_customers','*','id'),readPages('gans_customer_access','user_id,email,status','user_id')]);
+    if(request!==customerRequest)return false;
+    customers=rows.sort((a,b)=>String(a.company_name).localeCompare(String(b.company_name)));
+    loginAccounts=accounts.sort((a,b)=>String(a.email).localeCompare(String(b.email)));
+    customersReady=true;el('saveCustomer').disabled=false;profileOptions(chosenLogin);renderCustomers();
+    if(preferredCustomer)el('orderCustomerSearch').value='';
+    filterOrderCustomers(preferredCustomer||previous);
+    await showDelivery();return true;
+  }catch(error){
+    if(request!==customerRequest)return false;
+    customersReady=false;resetGeoLookup('order','Unable to load customers. Reopen Create Order to retry.');el('customerMessage').textContent='Could not load customer accounts: '+error.message;el('orderPricingStatus').textContent='Could not load customers: '+error.message;renderCart();return false;
+  }
+}
+// ZIP and business are presentation fields only. Selections still use original login/customer IDs.
+function customerSearchText(c){
+  return [c.zip_code,c.company_name,c.customer_name,c.phone,c.city,c.state,c.order_email,customerAccount(c)?.email].filter(Boolean).join(' ').toLowerCase();
+}
+const customerText=value=>String(value??'').trim();
+const customerNameCompare=new Intl.Collator('en-US',{sensitivity:'base',numeric:true});
+function customerChoice(c,a,id,includeStatus=false){
+  const rawZip=customerText(c?.zip_code);
+  const zip=/^[0-9]{5}(?:-[0-9]{4})?$/.test(rawZip)?rawZip:'';
+  const zipGroup=zip?zip.slice(0,5):'';
+  const company=customerText(c?.company_name);
+  const contact=customerText(c?.customer_name);
+  const email=customerText(a?.email);
+  const contactEmail=customerText(c?.order_email);
+  const parts=[zip?'ZIP '+zip:'No ZIP',company||'No business profile'];
+  if(contact&&customerNameCompare.compare(contact,company)!==0)parts.push(contact);
+  parts.push(email||(a?customerText(a.user_id):(contactEmail?'No login (contact: '+contactEmail+')':'No login')));
+  if(includeStatus&&a?.status)parts.push(customerText(a.status));
+  const search=[rawZip,company,contact,email,contactEmail,c?.city,c?.state,c?.phone,a?.status,parts.join(' ')].filter(Boolean).join(' ').toLowerCase();
+  return {id:String(id),zipGroup,company,contact,email:email||contactEmail,label:parts.join(' — '),search,
+    state:customerText(c?.state),city:customerText(c?.city),status:includeStatus?customerText(a?.status):'',
+    stateKey:geoKey(c?.state),cityKey:geoKey(c?.city),zipKey:zipGroup||GEO_MISSING};
+}
+function compareCustomerChoices(a,b){
+  // Five-digit ZIP groups are geographic; preserve leading zeroes and keep missing ZIPs last.
+  if(a.zipGroup!==b.zipGroup){
+    if(!a.zipGroup)return 1;
+    if(!b.zipGroup)return -1;
+    return a.zipGroup<b.zipGroup?-1:1;
+  }
+  const nameA=a.company||a.contact,nameB=b.company||b.contact;
+  if(Boolean(nameA)!==Boolean(nameB))return nameA?-1:1;
+  return customerNameCompare.compare(nameA,nameB)
+    ||customerNameCompare.compare(a.contact,b.contact)
+    ||customerNameCompare.compare(a.email,b.email)
+    ||customerNameCompare.compare(a.id,b.id);
+}
+
+const GEO_MISSING='~missing~';
+function geoKey(v){const t=customerText(v);return t?t.toLocaleLowerCase('en-US'):GEO_MISSING;}
+function geoOptions(items,key,label,missingLabel){
+  const map=new Map();
+  for(const c of items){const value=c[key];if(!map.has(value))map.set(value,value===GEO_MISSING?missingLabel:label(c));}
+  return [...map].sort(([a,x],[b,y])=>a===GEO_MISSING?1:b===GEO_MISSING?-1:customerNameCompare.compare(x,y));
+}
+function geoFill(select,options,requested,placeholder,disabled){
+  select.replaceChildren(new Option(placeholder,''));
+  options.forEach(([value,label])=>select.add(new Option(label,value)));
+  select.value=options.some(([v])=>v===requested)?requested:'';
+  select.disabled=disabled;
+  return select.value;
+}
+function resetGeoLookup(prefix, message='Select a state to start.'){
+  geoBusy(prefix);
+  el(prefix+'GeoState').replaceChildren(new Option('Select state',''));
+  el(prefix+'GeoCity').replaceChildren(new Option('Select state first',''));
+  el(prefix+'GeoZIP').replaceChildren(new Option('Select city first',''));
+  el(prefix+'Customer').replaceChildren();
+  el(prefix+'CustomerSearch').value='';
+  el(prefix+'GeoResults').replaceChildren();
+  el(prefix+'GeoCustomerPanel').hidden=true;
+  el(prefix+'CustomerCount').textContent='';
+  el(prefix+'GeoPath').textContent=message;
+}
+function geoBusy(prefix){
+  ['GeoState','GeoCity','GeoZIP','CustomerSearch','Customer'].forEach(s=>el(prefix+s).disabled=true);
+  el(prefix+'GeoResults').querySelectorAll('button').forEach(b=>b.disabled=true);
+}
+function geoSelectCustomer(prefix,id){
+  if(prefix==='order'&&submittingOrder)return;
+  const sel=el(prefix+'Customer');
+  if(sel.disabled||![...sel.options].some(o=>o.value===id))return;
+  if(prefix==='order'&&id!==sel.value&&cart.length&&!confirm('Changing customer will clear the current cart. Continue?'))return;
+  sel.value=id;
+  if(prefix==='special'){filterSpecialCustomers(id);loadSpecialPrices();}
+  else {filterOrderCustomers(id);showDelivery();}
+}
+function geoChanged(prefix,level){
+  if(prefix==='order'&&submittingOrder)return;
+  if(prefix==='order'&&cart.length&&!confirm('Changing location will clear the current customer and cart. Continue?')){
+    filterOrderCustomers(activeOrderCustomer);return;
+  }
+  if(level==='state')el(prefix+'GeoCity').value='';
+  if(level==='state'||level==='city')el(prefix+'GeoZIP').value='';
+  el(prefix+'Customer').value='';
+  el(prefix+'CustomerSearch').value='';
+  if(prefix==='special'){filterSpecialCustomers('');loadSpecialPrices();}
+  else {filterOrderCustomers('');showDelivery();}
+}
+function renderGeoCustomerChoices(prefix,choices,preferred){
+  const state=el(prefix+'GeoState'),city=el(prefix+'GeoCity'),zip=el(prefix+'GeoZIP');
+  const sel=el(prefix+'Customer'),search=el(prefix+'CustomerSearch'),results=el(prefix+'GeoResults');
+  const panel=el(prefix+'GeoCustomerPanel'),count=el(prefix+'CustomerCount'),path=el(prefix+'GeoPath');
+  const preferredChoice=choices.find(c=>c.id===String(preferred??''));
+  const locked=prefix==='order'&&(!customersReady||submittingOrder);
+  const stateValue=geoFill(state,geoOptions(choices,'stateKey',c=>c.state,'State not saved'),preferredChoice?.stateKey||state.value,'Select state',locked);
+  const inState=choices.filter(c=>c.stateKey===stateValue);
+  const cityValue=geoFill(city,geoOptions(inState,'cityKey',c=>c.city,'City not saved'),preferredChoice?.cityKey||city.value,stateValue?'Select city':'Select state first',locked||!stateValue);
+  const inCity=inState.filter(c=>c.cityKey===cityValue);
+  const zipValue=geoFill(zip,geoOptions(inCity,'zipKey',c=>c.zipGroup,'ZIP not saved'),preferredChoice?.zipKey||zip.value,cityValue?'Select ZIP code':'Select city first',locked||!cityValue);
+  const cohort=stateValue&&cityValue&&zipValue?inCity.filter(c=>c.zipKey===zipValue):[];
+  const terms=customerText(search.value).toLowerCase().split(/\s+/).filter(Boolean);
+  const matches=cohort.filter(c=>terms.every(t=>c.search.includes(t))).sort(compareCustomerChoices);
+  const keep=cohort.find(c=>c.id===String(preferred??''));
+  const retained=Boolean(keep&&!matches.includes(keep));
+  const visible=(retained?[...matches,keep]:matches).sort(compareCustomerChoices);
+  panel.hidden=!zipValue;
+  search.disabled=locked||!zipValue;
+  sel.disabled=locked||!zipValue;sel.replaceChildren(new Option('Select customer',''));
+  results.replaceChildren();
+  for(const c of visible){
+    sel.add(new Option(c.label,c.id));
+    const button=document.createElement('button');
+    button.type='button';button.className='geo-customer';
+    button.disabled=locked;button.setAttribute('aria-pressed',String(c.id===keep?.id));
+    button.onclick=()=>geoSelectCustomer(prefix,c.id);
+    const copy=document.createElement('span');copy.className='geo-person';
+    const title=document.createElement('strong');title.textContent=c.company||'Business profile not saved';
+    copy.append(title);
+    if(c.contact){const contact=document.createElement('span');contact.textContent=c.contact;copy.append(contact);}
+    const email=document.createElement('span');email.className='geo-email';email.textContent=c.email||'No email saved';copy.append(email);
+    const action=document.createElement('span');action.className='geo-select-label';action.textContent=c.id===keep?.id?'Selected':'Select';
+    button.append(copy,action);results.append(button);
+  }
+  if(keep)sel.value=keep.id;
+  if(zipValue&&!visible.length)results.textContent='No matching customers.';
+  count.textContent=matches.length+' customer'+(matches.length===1?'':'s')+(retained?' · current selection shown':'');
+  const selectedLabels=[state,city,zip].filter(x=>x.value).map(x=>x.selectedOptions[0].textContent);
+  path.textContent=selectedLabels.length?selectedLabels.join(' / ')+(zipValue?'':' — choose '+(cityValue?'ZIP code':'city')):'Select a state to start.';
+}
+function filterOrderCustomers(preferred=el('orderCustomer').value){
+  if(!customersReady)return;
+  renderGeoCustomerChoices('order',customers.map(c=>customerChoice(c,customerAccount(c),c.id)),preferred);
+}
+function renderCustomers(){
+  const root=el('customerList');root.replaceChildren();const q=el('customerSearch').value.trim().toLowerCase();
+  function badge(status){
+    const b=document.createElement('span'),state=String(status||'').toLowerCase();
+    b.className='account-badge'+(['approved','suspended','declined'].includes(state)?' '+state:'');
+    b.textContent=state?state.charAt(0).toUpperCase()+state.slice(1):'No login';
+    return b;
+  }
+  function head(title,status){
+    const h=document.createElement('div');h.className='customer-card-head';
+    const t=document.createElement('strong');t.className='customer-card-title';t.textContent=title;
+    h.append(t,badge(status));return h;
+  }
+  function detail(label,value,full=false){
+    const block=document.createElement('div');if(full)block.className='full';
+    const dt=document.createElement('dt');dt.textContent=label;
+    const dd=document.createElement('dd');dd.textContent=value||'Not provided';
+    block.append(dt,dd);return block;
+  }
+  for(const c of customers.filter(c=>customerSearchText(c).includes(q))){
+    const a=customerAccount(c),d=document.createElement('article');d.className='customer-card';
+    const details=document.createElement('dl');details.className='customer-details';
+    const address=[[c.address_line1,c.address_line2].filter(Boolean).join(', '),[c.city,c.state,c.zip_code].filter(Boolean).join(', ')].filter(Boolean).join('\n');
+    details.append(detail('Contact',c.customer_name),detail('Phone',c.phone),detail('Delivery address',address,true),detail('Website login',a?a.email:'No linked login — regular prices',true));
+    const actions=document.createElement('div');actions.className='customer-actions';
+    const edit=document.createElement('button');edit.type='button';edit.className='secondary-btn';edit.textContent='Edit / link customer';edit.onclick=()=>editCustomer(c);
+    const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='Create Order';b.onclick=()=>showAdminSection('create',c.id);
+    actions.append(edit,b);
+    if(a){const pricing=document.createElement('button');pricing.type='button';pricing.className='secondary-btn';pricing.textContent='Special prices';pricing.onclick=()=>{showAdminSection('special',a.user_id);};actions.append(pricing);}
+    d.append(head(c.company_name||'Unnamed customer',a?.status),details,actions);root.append(d);
+  }
+  for(const a of loginAccounts.filter(a=>!customers.some(c=>c.login_user_id===a.user_id)&&accountLabel(a).toLowerCase().includes(q))){
+    const d=document.createElement('article');d.className='customer-card';
+    const t=document.createElement('p');t.textContent='Business profile not yet saved.';
+    const actions=document.createElement('div');actions.className='customer-actions';
+    const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='Add business details';b.onclick=()=>{resetCustomerForm(a.user_id);el('customerFormTitle').scrollIntoView({behavior:'smooth'});};
+    actions.append(b);d.append(head(a.email,a.status),t,actions);root.append(d);
+  }
+  if(!root.childElementCount)root.textContent='No matching customers.';
+}
+async function showDelivery(){
+  const req=++orderPriceRequest, id=el('orderCustomer').value, c=customerFor(id), a=customerAccount(c);
+  if(activeOrderCustomer!==id){cart=[];activeOrderCustomer=id;el('orderMessage').textContent='';}
+  activeOrderLogin=c?.login_user_id||null;orderPriceReady=false;orderSpecialPrices=new Map();
+  el('delivery').textContent=c?[c.company_name,c.customer_name,c.phone,[c.address_line1,c.address_line2,c.city,c.state,c.zip_code].filter(Boolean).join(', '),a?'Login: '+a.email:'No linked website login'].filter(Boolean).join('\n'):'';
+  el('orderPricingStatus').textContent=c?'Loading customer prices…':'Select a customer to see their prices.';
+  renderOrderProducts();renderCart();
+  if(!c||!customersReady)return;
+  try{
+    if(c.login_user_id&&(!a||a.status!=='approved'))throw Error('This customer login is not approved. Check the linked account before placing an order.');
+    if(a){
+      for(let offset=0;;offset+=200){
+        const {data,error}=await supabaseClient.from('gans_customer_prices').select('product_id,special_price').eq('user_id',a.user_id).order('product_id').range(offset,offset+199);if(error)throw error;if(req!==orderPriceRequest)return;
+        data.forEach(x=>orderSpecialPrices.set(String(x.product_id),x.special_price));if(data.length<200)break;
+      }
+    }
+    if(req!==orderPriceRequest)return;
+    orderPriceReady=true;el('orderPricingStatus').textContent=a?'Special pricing loaded for '+a.email+' ('+orderSpecialPrices.size+' special prices; other products use regular prices).':'Regular pricing — no linked login.';
+    repriceCart();renderOrderProducts();renderCart();
+  }catch(error){if(req===orderPriceRequest){el('orderPricingStatus').textContent=error.message;renderOrderProducts();renderCart();}}
+}
+function priceFor(p){return orderSpecialPrices.has(String(p.id))?orderSpecialPrices.get(String(p.id)):p.price;}
+function validPrice(value){return value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))&&Number(value)>=0;}
+function repriceCart(){
+  if(!orderPriceReady||!orderProducts.length)return;
+  cart=cart.filter(x=>{const p=orderProducts.find(p=>p.id===x.product_id);if(!p||!validPrice(priceFor(p)))return false;x.price=Number(priceFor(p));return true;});
+}
+let selectedOrderCategory = null;
+let catalogRequest = 0, catalogReady = false, catalogLoadError = '';
+const catalogCategory = p => String(p.category || '').trim() || 'Uncategorized';
+async function loadOrderProducts(){
+  if(submittingOrder)return;
+  const request = ++catalogRequest;
+  catalogReady=false;catalogLoadError='';orderProducts=[];renderCart();
+  el('catalogStatus').textContent='Loading products...';el('retryOrderCatalog').hidden=true;
+  el('orderCatalog').replaceChildren(); el('orderCategories').replaceChildren();
+  try {
+    const rows=[];
+    for(let offset=0;;offset+=200){
+      const {data,error}=await supabaseClient.from('products').select('id,name,category,price,image_url').order('name').order('id').range(offset,offset+199);
+      if(error)throw error;
+      rows.push(...data); if(data.length<200)break;
+    }
+    if(request!==catalogRequest)return;
+    orderProducts=rows;catalogReady=true;catalogLoadError='';
+    if(selectedOrderCategory!==null && selectedOrderCategory!=='' && !rows.some(p=>catalogCategory(p)===selectedOrderCategory))selectedOrderCategory=null;
+    repriceCart();renderOrderCategories();renderOrderProducts();renderCart();
+  }catch(err){if(request===catalogRequest){catalogLoadError=err.message||'Unknown error';renderOrderProducts();}}
+}
+function renderOrderCategories(){
+  const counts=new Map();for(const p of orderProducts){const c=catalogCategory(p);counts.set(c,(counts.get(c)||0)+1);}
+  const root=el('orderCategories');const scroll=root.scrollTop;root.replaceChildren();
+  for(const c of ['',...Array.from(counts.keys()).sort((a,b)=>a.localeCompare(b))]){
+    const btn=document.createElement('button');btn.type='button';btn.textContent=(c||'All categories')+' ('+(c?counts.get(c):orderProducts.length)+')';
+    btn.classList.toggle('active',selectedOrderCategory===c);btn.setAttribute('aria-pressed',String(selectedOrderCategory===c));
+    btn.onclick=()=>{selectedOrderCategory=c;el('orderProductSearch').value='';renderOrderCategories();renderOrderProducts();};root.append(btn);
+  }root.scrollTop=scroll;
+}
+function orderCustomerPricesReady(){
+  return customersReady&&orderPriceReady&&Boolean(activeOrderCustomer)&&activeOrderCustomer===el('orderCustomer').value;
+}
+function renderOrderProducts(){
+  const q=el('orderProductSearch').value.trim().toLowerCase(),root=el('orderCatalog');root.replaceChildren();
+  el('retryOrderCatalog').hidden=!catalogLoadError;
+  if(!catalogReady){
+    el('catalogStatus').textContent=catalogLoadError?'Could not load products: '+catalogLoadError:'Loading products...';
+    return;
+  }
+  if(!orderProducts.length){el('catalogStatus').textContent='No products are available.';return;}
+  const pricesReady=orderCustomerPricesReady();
+  const previewNote=pricesReady?'':' — regular price preview. Select a customer and wait for their pricing before adding products.';
+  if(selectedOrderCategory===null&&!q){el('catalogStatus').textContent='Choose a category above or search for a product.'+(!pricesReady?' You can browse before selecting a customer.':'');return;}
+  const matches=orderProducts.filter(p=>(!selectedOrderCategory||catalogCategory(p)===selectedOrderCategory)&&[p.name,catalogCategory(p)].join(' ').toLowerCase().includes(q));
+  el('catalogStatus').textContent=matches.length+' product(s) found'+previewNote;
+  for(const p of matches){
+    const card=document.createElement('article');card.className='catalog-product';
+    const fallback=()=>{const d=document.createElement('div');d.className='catalog-placeholder';d.textContent='No photo available';return d;};
+    let url;try{url=new URL(p.image_url);if(!['https:','http:'].includes(url.protocol))url=null;}catch{}
+    if(url){const img=document.createElement('img');img.loading='lazy';img.alt=p.name||'Product';img.src=url.href;img.onerror=()=>img.replaceWith(fallback());card.append(img);}else card.append(fallback());
+    const name=document.createElement('strong');name.className='catalog-product-name';name.textContent=p.name||'Unnamed product';
+    const effective=pricesReady?priceFor(p):p.price, isSpecial=pricesReady&&orderSpecialPrices.has(String(p.id)), priced=validPrice(effective);
+    const canAdd=pricesReady&&priced&&!submittingOrder;
+    const price=document.createElement('div');price.className='catalog-price';
+    const amount=document.createElement('span');amount.className='catalog-price-amount';amount.textContent=priced?formatMoney(effective):'Price pending';price.append(amount);
+    if(isSpecial){
+      const badge=document.createElement('span');badge.className='catalog-price-badge';badge.textContent='Special price';price.append(badge);
+      if(validPrice(p.price)){const regular=document.createElement('span');regular.className='catalog-regular-price';regular.textContent='Regular: '+formatMoney(p.price);price.append(regular);}
+    }
+    const label=document.createElement('label');label.textContent='Boxes';const qty=document.createElement('input');qty.type='number';qty.min='1';qty.max='100000';qty.step='1';qty.value='1';qty.disabled=!canAdd;label.append(qty);
+    const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent=pricesReady?'Add to order':(activeOrderCustomer?'Customer pricing required':'Select customer first');btn.disabled=!canAdd;btn.onclick=()=>addOrderItem(p,Number(qty.value));
+    card.append(name,price,label,btn);root.append(card);
+  }
+}
+function addOrderItem(p,q){
+  if(!orderCustomerPricesReady()||!catalogReady||submittingOrder||!validPrice(priceFor(p)))return;
+  if(!Number.isSafeInteger(q)||q<1||q>100000){alert('Enter a valid quantity from 1 to 100000.');return;}
+  const old=cart.find(x=>x.product_id===p.id);
+  if(old&&old.quantity+q>100000){alert('Maximum quantity is 100000 per product.');return;}
+  if(old){old.quantity+=q;old.price=Number(priceFor(p));}else cart.push({product_id:p.id,name:p.name,price:Number(priceFor(p)),quantity:q});
+  renderCart();el('catalogStatus').textContent=p.name+' added to order.';
+}
+function cartTotal(){return Math.round(cart.reduce((n,x)=>n+x.price*x.quantity,0)*100)/100;}
+function renderCart(){
+  el('cart').replaceChildren();
+  if(!cart.length){const empty=document.createElement('p');empty.className='empty';empty.textContent='No products added yet.';el('cart').append(empty);}
+  cart.forEach((x,i)=>{
+    const d=document.createElement('div');d.className='cart-row';
+    const copy=document.createElement('div');copy.className='cart-item-copy';
+    const name=document.createElement('div');name.className='cart-item-name';name.textContent=x.name;
+    const info=document.createElement('div');info.className='cart-item-info';info.textContent=x.quantity+' × '+formatMoney(x.price)+(orderSpecialPrices.has(String(x.product_id))?' (special price)':'');
+    const total=document.createElement('span');total.className='cart-item-total';total.textContent=formatMoney(x.price*x.quantity);
+    const b=document.createElement('button');b.type='button';b.className='secondary-btn';b.textContent='Remove';b.disabled=submittingOrder;b.onclick=()=>{cart.splice(i,1);renderCart();};
+    copy.append(name,info);d.append(copy,total,b);el('cart').append(d);
+  });
+  el('cartTotal').textContent='Total: '+formatMoney(cartTotal())+(cartTotal()<200?' — $200 minimum':'');
+  el('submitOrder').disabled=!orderCustomerPricesReady()||!catalogReady||!cart.length||cartTotal()<200||submittingOrder;
+}
+async function placeOrder(){
+  if(!orderPriceReady||!catalogReady||!activeOrderCustomer||activeOrderCustomer!==el('orderCustomer').value||!cart.length||cartTotal()<200||submittingOrder){el('orderMessage').textContent='Select a customer, load prices and reach the $200 minimum.';return;}
+  if(!confirm('Submit this order for '+formatMoney(cartTotal())+'?'))return;
+  const customerId=activeOrderCustomer, loginId=activeOrderLogin;
+  submittingOrder=true;geoBusy('order');renderCart();renderOrderProducts();
+  try{
+    const {data,error}=await supabaseClient.rpc('gans_place_linked_business_order',{customer_id:customerId,expected_login_id:loginId,items:cart.map(({product_id,quantity,price})=>({product_id,quantity,expected_price:price}))});
+    if(error)throw error;
+    if(activeOrderCustomer===customerId)cart=[];el('orderMessage').textContent='Order saved: '+data;await loadOrders();
+  }catch(err){el('orderMessage').textContent=err.message;if(activeOrderCustomer===customerId)await showDelivery();}
+  finally{submittingOrder=false;filterOrderCustomers();renderCart();renderOrderProducts();}
+}
+
+    let profitRequest=0;
+    async function readPages(table,columns,key){const rows=[];for(let offset=0;;offset+=200){const {data,error}=await supabaseClient.from(table).select(columns).order(key).range(offset,offset+199);if(error)throw error;rows.push(...data);if(data.length<200)return rows;}}
+    function updateUnitProfit(){const c=el('purchasePrice').value,p=el('price').value;el('unitProfit').textContent=c!==''&&p!==''?'Gross profit per selling unit: '+formatMoney(Number(p)-Number(c)):'';}
+    el('purchasePrice').addEventListener('input',updateUnitProfit);el('price').addEventListener('input',updateUnitProfit);
+    const nyDate=d=>{
+      const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+      const date=Object.fromEntries(parts.map(p=>[p.type,p.value]));return date.year+'-'+date.month+'-'+date.day;
+    };
+    function reportDateRange(){
+      const today=nyDate(new Date()),period=el('profitPeriod').value;
+      let from='',to='';
+      if(period==='today')from=to=today;
+      if(period==='month')from=today.slice(0,7)+'-01';
+      if(period==='year')from=today.slice(0,4)+'-01-01';
+      if(period==='week'){const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));from=d.toISOString().slice(0,10);}
+      if(period==='custom'){from=el('profitFrom').value;to=el('profitTo').value;if(from&&to&&from>to)throw Error('From date must precede To date');}
+      else if(period!=='all')to=today;
+      return {from,to};
+    }
+    function inReportRange(date,range){
+      return Boolean(date)&&(!range.from||date>=range.from)&&(!range.to||date<=range.to);
+    }
+    function buildProfitBreakdown(orders,items,costs){
+      const selected=new Map(orders.map(o=>[String(o.id),o]));
+      const cm=new Map(costs.filter(c=>c.purchase_price!=null&&Number.isFinite(Number(c.purchase_price))).map(c=>[String(c.order_item_id),Number(c.purchase_price)]));
+      let revenue=0,cost=0,knownRevenue=0,missing=0;
+      const groups=new Map(),byOrder=new Map();
+      for(const i of items){
+        const orderId=String(i.order_id);
+        if(!selected.has(orderId))continue;
+        const q=Number(i.quantity),r=q*Number(i.unit_price);
+        const known=cm.has(String(i.id))&&i.unit_price!=null&&i.quantity!=null&&Number.isFinite(r);
+        const c=known?q*cm.get(String(i.id)):0;
+        revenue+=r;
+        if(known){knownRevenue+=r;cost+=c;}else missing++;
+        for(const [map,key] of [[groups,i.product_id==null?'unlinked:'+i.product_name:String(i.product_id)],[byOrder,orderId]]){
+          const g=map.get(key)||{name:map===groups?i.product_name:(selected.get(orderId).company_name||'Order')+' #'+orderId.slice(0,8),revenue:0,cost:0,profit:0,missing:0};
+          g.revenue+=r;g.cost+=c;
+          if(known)g.profit+=r-c;else g.missing++;
+          map.set(key,g);
+        }
+      }
+      const noItems=selected.size-byOrder.size;
+      return {revenue,cost,profit:knownRevenue-cost,missing,noItems,complete:!missing&&!noItems,groups,byOrder,count:selected.size};
+    }
+    function computePaymentReport(orders,items,costs,paymentRows,range){
+      const payments=paymentMapOf(paymentRows);
+      const paid=orders.filter(o=>{const p=payments.get(String(o.id));return paymentState(p)==='Paid'&&inReportRange(p.paid_on,range);});
+      const paidDelivered=paid.filter(o=>String(o.status).toLowerCase()==='delivered');
+      const delivered=orders.filter(o=>String(o.status).toLowerCase()==='delivered'&&inReportRange(o.created_at?nyDate(new Date(o.created_at)):'',range));
+      return {
+        received:paid.reduce((sum,o)=>sum+Number(o.total||0),0),
+        paidCount:paid.length,paidUndelivered:paid.length-paidDelivered.length,
+        outstanding:orderPaymentTotals(orders,payments),
+        collectedProfit:buildProfitBreakdown(paidDelivered,items,costs),
+        deliveredProfit:buildProfitBreakdown(delivered,items,costs)
+      };
+    }
+    function profitTable(map){
+      if(!map.size)return '<p class="report-note">No orders in this report.</p>';
+      return '<div class="profit-table-wrap"><table class="order-items"><thead><tr><th>Name</th><th>Sales</th><th>Known cost</th><th>Gross profit</th></tr></thead><tbody>'+Array.from(map.values()).map(g=>`<tr><td>${escapeHtml(g.name)}</td><td>${formatMoney(g.revenue)}</td><td>${formatMoney(g.cost)}</td><td>${g.missing?'Incomplete':formatMoney(g.profit)}</td></tr>`).join('')+'</tbody></table></div>';
+    }
+    function profitDetails(report){
+      return `<p>Recorded cost: ${formatMoney(report.cost)} · Costed-item profit: ${formatMoney(report.profit)}</p><p>Margin: ${report.complete&&report.revenue>0?(report.profit/report.revenue*100).toFixed(1)+'%':'Unavailable'}</p><p class="report-note">Items missing costs: ${report.missing} · Orders without item details: ${report.noItems}</p>`;
+    }
+    async function loadProfit(){
+      const req=++profitRequest,root=el('profitResults');root.textContent='Loading profit report...';
+      try{
+        const range=reportDateRange();
+        const [orders,items,costs,paymentRows]=await Promise.all([
+          readPages('orders','id,status,total,created_at,company_name','id'),
+          readPages('order_items','id,order_id,product_id,product_name,quantity,unit_price','id'),
+          readPages('gans_sale_costs','order_item_id,purchase_price','order_item_id'),
+          fetchOrderPayments()
+        ]);
+        if(req!==profitRequest)return;
+        const report=computePaymentReport(orders,items,costs,paymentRows,range);
+        const c=report.collectedProfit,d=report.deliveredProfit,m=report.outstanding;
+        root.innerHTML=`
+          <h3>Payments received</h3>
+          <div class="payment-metrics">
+            ${paymentMetric('Collected sales',formatMoney(report.received),report.paidCount+' fully paid orders · payment date','received')}
+            ${paymentMetric('Paid & delivered gross profit',c.complete?formatMoney(c.profit):'Incomplete',c.count+' paid, delivered orders','received')}
+            ${paymentMetric('Paid but not delivered',String(report.paidUndelivered),'Already collected; not yet included in delivered gross profit')}
+          </div>
+          <p class="report-note">Paid sales use the actual payment date (New York time). Gross profit includes paid orders that have been delivered and have recorded purchase costs.</p>
+          ${profitDetails(c)}
+          <details class="report-detail"><summary>Paid order profit by product</summary>${profitTable(c.groups)}</details>
+          <details class="report-detail"><summary>Paid order profit by order</summary>${profitTable(c.byOrder)}</details>
+          <div class="report-section">
+            <h3>Outstanding credit — all time</h3>
+            <div class="payment-metrics">
+              ${paymentMetric('Unpaid orders',formatMoney(m.credit),m.creditCount+' credit orders · including pending orders','credit')}
+              ${paymentMetric('Delivered credit due',formatMoney(m.deliveredCredit),'Delivered but not yet paid','credit')}
+              ${paymentMetric('Payment not recorded',formatMoney(m.unrecorded),m.unrecordedCount+' orders to review','unknown')}
+            </div>
+            <p class="report-note">Outstanding balances are current totals and are not restricted by the selected period.</p>
+          </div>
+          <div class="report-section">
+            <h3>Delivered sales — all payment statuses</h3>
+            <div class="payment-metrics">
+              ${paymentMetric('Delivered sales',formatMoney(d.revenue),d.count+' delivered orders · order date')}
+              ${paymentMetric('Delivered gross profit',d.complete?formatMoney(d.profit):'Incomplete','Includes delivered credit orders')}
+            </div>
+            <p class="report-note">This is the existing delivered-order report. It is separate from collected sales; do not add the two totals together.</p>
+            ${profitDetails(d)}
+            <details class="report-detail"><summary>Delivered order profit by product</summary>${profitTable(d.groups)}</details>
+            <details class="report-detail"><summary>Delivered order profit by order</summary>${profitTable(d.byOrder)}</details>
+          </div>`;
+      }catch(err){if(req===profitRequest)root.textContent='Unable to load profit: '+err.message;}
+    }
 
 let specialRequest=0,specialProducts=[],specialPrices=new Map(),specialReady=false;
 let specialCustomerChoices=[],specialAccountsReady=false;
