@@ -283,6 +283,17 @@ footer{background:#17231c}.whatsapp-button{background:var(--sage)}.whatsapp-butt
 
 /* Order requests are accepted for unavailable products. */
 .stock-order-note{font-size:12px;line-height:1.4;color:#526454;margin:0 0 8px;font-weight:600}
+/* Account-group order history */
+.group-history-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;background:#f3f7f4;border:1px solid #d7e4dc;border-radius:10px;padding:14px;margin:14px 0}
+.group-history-toolbar[hidden]{display:none}
+.group-history-toolbar label{display:block;color:#344a3e;font-size:13px;font-weight:700;margin-bottom:6px}
+.group-history-toolbar select{width:100%;min-height:42px;background:#fff;border:1px solid #bdcec3;border-radius:7px;padding:8px;color:#182b20;font:inherit}
+.group-history-summary{color:#2d5e48;font-size:14px;line-height:1.5;margin:8px 0 16px;font-weight:600}
+.group-history-summary:empty,.group-history-note:empty{display:none}
+.group-history-note{color:#526454;font-size:14px;line-height:1.5;margin:8px 0}
+.order-shop-info{background:#f4f7f5;border-radius:8px;padding:10px 12px;margin:12px 0;color:#254937;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.order-shop-info strong{display:block;color:#1b3c2b}
+@media(max-width:480px){.group-history-toolbar{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -335,7 +346,13 @@ footer{background:#17231c}.whatsapp-button{background:var(--sage)}.whatsapp-butt
 <div id="ordersModal" class="modal" onclick="closeOrdersFromBackdrop(event)">
 <section class="orders-box">
 <button class="auth-close" aria-label="Close order history" onclick="closeOrders()">&times;</button>
-<h2>My Order History</h2>
+<h2 id="orderHistoryTitle">My Order History</h2>
+<p id="orderGroupNote" class="group-history-note"></p>
+<div id="orderGroupToolbar" class="group-history-toolbar" hidden>
+  <div><label for="orderShopFilter">Order location</label><select id="orderShopFilter" onchange="renderGroupOrderHistory()"><option value="">All shops</option></select></div>
+  <button type="button" class="btn btn-dark" onclick="openOrders()">Refresh orders</button>
+</div>
+<p id="orderGroupSummary" class="group-history-summary" aria-live="polite"></p>
 <div id="ordersList" class="orders-loading">Loading your orders…</div>
 </section>
 </div>
@@ -745,7 +762,7 @@ async function confirmBusinessOrder(event){
    state:document.getElementById("checkoutState").value,
    zip_code:document.getElementById("checkoutZip").value.trim()
  };
- const items=cart.map(item=>({product_id:item.product_id,quantity:item.qty}));
+ const items=cart.map(item=>({product_id:item.product_id,quantity:item.qty,expected_price:item.price}));
  const {data:orderId,error:orderError}=await authClient.rpc("gans_customer_checkout",{details,items});
  if(generation!==pricingGeneration)return;
  if(orderError){button.disabled=false;button.textContent="Submit order request";errorBox.textContent="Order could not be saved: "+orderError.message;errorBox.classList.add("show");return}
@@ -756,21 +773,87 @@ async function confirmBusinessOrder(event){
  button.disabled=false;button.textContent="Submit order request";
  alert("Order request "+String(orderId).slice(0,8).toUpperCase()+" was received. This is not yet a confirmed purchase. Gans Merchandise will contact you manually within 24 hours by phone, WhatsApp, or email with availability, shipping and payment details.");
 }
+let orderHistoryRequest=0,orderHistoryRows=[],orderHistoryGroup=null;
+function resetGroupOrderHistory(){
+ const toolbar=document.getElementById("orderGroupToolbar");
+ toolbar.hidden=true;
+ document.getElementById("orderShopFilter").replaceChildren(new Option("All shops",""));
+ document.getElementById("orderHistoryTitle").textContent="My Order History";
+ document.getElementById("orderGroupNote").textContent="";
+ document.getElementById("orderGroupSummary").textContent="";
+ orderHistoryRows=[];orderHistoryGroup=null;
+}
+function groupOrdersForFilter(rows,shopId){
+ return shopId?rows.filter(o=>String(o.user_id)===String(shopId)):rows;
+}
+function renderGroupOrderHistory(){
+ const list=document.getElementById("ordersList"),selected=document.getElementById("orderShopFilter").value;
+ const owner=orderHistoryGroup?.role==="owner";
+ const rows=groupOrdersForFilter(orderHistoryRows,owner?selected:"");
+ const total=rows.reduce((sum,o)=>sum+Number(o.total||0),0);
+ document.getElementById("orderGroupSummary").textContent=rows.length+" order"+(rows.length===1?"":"s")+" · Total order value: $"+total.toFixed(2);
+ if(!rows.length){list.className="orders-empty";list.textContent=owner?"No orders for this selection yet.":"You have not placed any orders yet.";return;}
+ list.className="";
+ list.innerHTML=rows.map(order=>{
+   const shop=owner?(orderHistoryGroup.shops||[]).find(s=>String(s.user_id)===String(order.user_id)):null;
+   const shopName=order.company_name||shop?.company_name||(String(order.user_id)===String(accountSession?.user?.id)?"My own account":"Linked shop");
+   const address=[order.address_line1,order.address_line2,order.city,order.state,order.zip_code].filter(Boolean).join(", ");
+   const shopInfo=owner?`<div class="order-shop-info"><strong>${escapeHtml(shopName)}</strong>${escapeHtml(address)}${shop?.email?`<div>${escapeHtml(shop.email)}</div>`:""}</div>`:"";
+   return `<article class="order-card"><div class="order-head"><div><div class="order-number">Order #${escapeHtml(String(order.id).slice(0,8).toUpperCase())}</div><div class="order-date">${escapeHtml(new Date(order.created_at).toLocaleString())}</div></div><div><span class="order-status" data-status="${escapeHtml(String(order.status||"Pending").trim().toLowerCase())}">${escapeHtml(order.status||"Pending")}</span> <span class="order-total">$${Number(order.total).toFixed(2)}</span></div></div>${shopInfo}<ul class="order-items">${(order.order_items||[]).map(item=>`<li>${escapeHtml(item.product_name)} — ${item.quantity} ${item.quantity===1?"box":"boxes"} × $${Number(item.unit_price).toFixed(2)}</li>`).join("")}</ul><p class="order-contact-note">The Gans Merchandise team will contact you with payment options and details.</p></article>`;
+ }).join("");
+}
 async function openOrders(){
- if(!pricingReady){openAuth();return}
- const generation=pricingGeneration;
+ if(!pricingReady){openAuth();return;}
+ const request=++orderHistoryRequest,generation=pricingGeneration;
+ const previous=document.getElementById("orderShopFilter").value;
+ resetGroupOrderHistory();
  document.getElementById("ordersModal").classList.add("open");
  const list=document.getElementById("ordersList");
- list.className="orders-loading";
- list.textContent="Loading your orders…";
- const {data,error}=await authClient.from("orders").select("id,total,status,created_at,order_items(product_name,quantity,unit_price)").order("created_at",{ascending:false});
- if(generation!==pricingGeneration||!pricingReady)return;
- if(error){list.className="orders-empty";list.textContent="Could not load orders: "+error.message;return}
- if(!data.length){list.className="orders-empty";list.textContent="You have not placed any orders yet.";return}
- list.className="";
- list.innerHTML=data.map(order=>`<article class="order-card"><div class="order-head"><div><div class="order-number">Order #${escapeHtml(String(order.id).slice(0,8).toUpperCase())}</div><div class="order-date">${new Date(order.created_at).toLocaleString()}</div></div><div><span class="order-status" data-status="${escapeHtml(String(order.status||"Pending").trim().toLowerCase())}">${escapeHtml(order.status||"Pending")}</span> <span class="order-total">$${Number(order.total).toFixed(2)}</span></div></div><ul class="order-items">${(order.order_items||[]).map(item=>`<li>${escapeHtml(item.product_name)} — ${item.quantity} ${item.quantity===1?"box":"boxes"} × $${Number(item.unit_price).toFixed(2)}</li>`).join("")}</ul><p class="order-contact-note">The Gans Merchandise team will contact you within 24 hours with payment options and details.</p></article>`).join("");
+ list.className="orders-loading";list.textContent="Loading your orders…";
+ try{
+   const group=await authClient.rpc("gans_my_account_group");
+   if(group.error)throw group.error;
+   if(request!==orderHistoryRequest||generation!==pricingGeneration||!pricingReady)return;
+   const rows=[];
+   // Database policies determine which account's orders can be read.
+   for(let offset=0;;offset+=100){
+     const {data,error}=await authClient.from("orders")
+       .select("id,user_id,total,status,created_at,company_name,address_line1,address_line2,city,state,zip_code,order_items(product_name,quantity,unit_price)")
+       .order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+99);
+     if(error)throw error;
+     if(request!==orderHistoryRequest||generation!==pricingGeneration||!pricingReady)return;
+     rows.push(...(data||[]));
+     if(!data||data.length<100)break;
+   }
+   if(request!==orderHistoryRequest||generation!==pricingGeneration||!pricingReady)return;
+   orderHistoryGroup=group.data||{role:"standalone",shops:[]};orderHistoryRows=rows;
+   const select=document.getElementById("orderShopFilter");
+   if(orderHistoryGroup.role==="owner"){
+     document.getElementById("orderHistoryTitle").textContent="All Shop Orders";
+     document.getElementById("orderGroupNote").textContent="Super account · "+orderHistoryGroup.shops.length+" linked shop"+(orderHistoryGroup.shops.length===1?"":"s")+" · Shared special pricing";
+     select.add(new Option("My own account",accountSession.user.id));
+     for(const shop of orderHistoryGroup.shops){
+       const location=[shop.city,shop.state,shop.zip_code].filter(Boolean).join(", ");
+       select.add(new Option([shop.company_name||"Shop",location,shop.email].filter(Boolean).join(" — "),shop.user_id));
+     }
+     if([...select.options].some(o=>o.value===previous))select.value=previous;
+     document.getElementById("orderGroupToolbar").hidden=false;
+   }else if(orderHistoryGroup.role==="shop"){
+     document.getElementById("orderGroupNote").textContent="Shop account"+(orderHistoryGroup.owner_name?" · "+orderHistoryGroup.owner_name:"")+" · Shared special pricing";
+   }
+   renderGroupOrderHistory();
+ }catch(error){
+   if(request===orderHistoryRequest&&generation===pricingGeneration&&pricingReady){
+     resetGroupOrderHistory();list.className="orders-empty";list.textContent="Could not load orders: "+(error.message||error);
+   }
+ }
 }
-function closeOrders(){document.getElementById("ordersModal").classList.remove("open")}
+function closeOrders(){
+ orderHistoryRequest++;
+ document.getElementById("ordersModal").classList.remove("open");
+ resetGroupOrderHistory();
+ document.getElementById("ordersList").textContent="";
+}
 function closeOrdersFromBackdrop(event){if(event.target.id==="ordersModal")closeOrders()}
 render();
 renderCart();
