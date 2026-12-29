@@ -583,6 +583,12 @@
     .order-download-actions .order-pdf-button { width:auto; margin:0; background:#f1c232; color:#111; font-weight:700; padding:10px 15px; border-radius:7px; }
     .order-download-actions .order-pdf-button:disabled { opacity:.6; cursor:wait; }
     .order-download-feedback { color:#aaa; font-size:12px; }
+    .smooth-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .smooth-heading button{width:auto;margin:0}
+    .smooth-status{color:#b7b7b7;font-size:13px;margin:0 0 8px}
+    .smooth-status:empty{display:none}
+    .catalog-more{grid-column:1/-1;width:100%;min-height:42px}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
 
@@ -663,9 +669,9 @@
             <div><label for="profitPeriod">Period</label><select id="profitPeriod" onchange="loadProfit()"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom dates</option></select></div>
             <div><label for="profitFrom">From</label><input type="date" id="profitFrom" onchange="loadProfit()"></div>
             <div><label for="profitTo">To</label><input type="date" id="profitTo" onchange="loadProfit()"></div>
-            <button type="button" class="primary" onclick="loadProfit()">Refresh</button>
+            <button type="button" class="primary" onclick="loadProfit(true)">Refresh</button>
           </div>
-          <div id="profitResults" role="status"></div>
+          <p id="profitRefreshStatus" class="smooth-status" role="status"></p><div id="profitResults" role="status"></div>
         </div>
       </section>
       <section id="specialSection" class="dashboard-section">
@@ -683,14 +689,14 @@
             <div class="geo-path" id="specialGeoPath" aria-live="polite"></div>
             <div id="specialGeoCustomerPanel" hidden>
               <div class="geo-customer-title"><h3>Customers in selected ZIP code</h3><p id="specialCustomerCount" class="field-note customer-match-count" aria-live="polite"></p></div>
-              <div class="field customer-lookup"><label for="specialCustomerSearch">Search customer name, business or email</label><input id="specialCustomerSearch" type="search" placeholder="Search customer name or email" oninput="filterSpecialCustomers()" disabled></div>
+              <div class="field customer-lookup"><label for="specialCustomerSearch">Search customer name, business or email</label><input id="specialCustomerSearch" type="search" placeholder="Search customer name or email" oninput="searchSchedule('filterSpecialCustomers',()=>filterSpecialCustomers())" disabled></div>
               <div class="geo-results" id="specialGeoResults" role="group" aria-label="Choose customer"></div>
             </div>
             <select id="specialCustomer" onchange="loadSpecialPrices()" hidden aria-hidden="true" tabindex="-1"></select>
           </div>
           <p id="specialAccountPreview" aria-live="polite"></p>
           <div class="field-grid special-filters">
-            <div class="field"><label for="specialSearch">Search products</label><input id="specialSearch" placeholder="Product name or category" oninput="renderSpecialPrices()"></div>
+            <div class="field"><label for="specialSearch">Search products</label><input id="specialSearch" placeholder="Product name or category" oninput="searchSchedule('renderSpecialPrices',()=>renderSpecialPrices())"></div>
             <div class="field"><label for="specialCategory">Filter by category</label><select id="specialCategory" onchange="renderSpecialPrices()"><option value="">All categories</option></select></div>
           </div>
           <p class="field-note">Open a category to view products and pictures.</p>
@@ -754,7 +760,7 @@
         </div>
         <div class="card">
           <h2>Customers &amp; login accounts</h2>
-          <div class="field"><label for="customerSearch">Find a customer</label><input id="customerSearch" placeholder="Search ZIP, business, login email, phone or city" oninput="renderCustomers()"></div>
+          <div class="field"><label for="customerSearch">Find a customer</label><input id="customerSearch" placeholder="Search ZIP, business, login email, phone or city" oninput="searchSchedule('renderCustomers',()=>renderCustomers())"></div>
           <div id="customerList" style="margin-top:16px"></div>
         </div>
       </section>
@@ -772,7 +778,7 @@
             <div class="geo-path" id="orderGeoPath" aria-live="polite"></div>
             <div id="orderGeoCustomerPanel" hidden>
               <div class="geo-customer-title"><h3>Customers in selected ZIP code</h3><p id="orderCustomerCount" class="field-note customer-match-count" aria-live="polite"></p></div>
-              <div class="field customer-lookup"><label for="orderCustomerSearch">Search customer name, business or email</label><input id="orderCustomerSearch" type="search" placeholder="Search customer name or email" oninput="filterOrderCustomers()" disabled></div>
+              <div class="field customer-lookup"><label for="orderCustomerSearch">Search customer name, business or email</label><input id="orderCustomerSearch" type="search" placeholder="Search customer name or email" oninput="searchSchedule('filterOrderCustomers',()=>filterOrderCustomers())" disabled></div>
               <div class="geo-results" id="orderGeoResults" role="group" aria-label="Choose customer"></div>
             </div>
             <select id="orderCustomer" onchange="showDelivery()" hidden aria-hidden="true" tabindex="-1"></select>
@@ -783,7 +789,7 @@
         <div class="card">
           <h2>Products</h2>
           <h3>Browse categories</h3><div id="orderCategories" class="order-categories" aria-label="Product categories"></div>
-          <div class="field"><label for="orderProductSearch">Search products</label><input id="orderProductSearch" placeholder="Search by product name or category" oninput="renderOrderProducts()"></div>
+          <div class="field"><label for="orderProductSearch">Search products</label><input id="orderProductSearch" placeholder="Search by product name or category" oninput="searchSchedule('renderOrderProducts',()=>renderOrderProducts())"></div>
           <p id="catalogStatus" role="status"></p><button type="button" id="retryOrderCatalog" class="secondary-btn" onclick="loadOrderProducts()" hidden>Retry loading products</button><div id="orderCatalog" class="order-catalog"></div>
         </div>
         <div class="card">
@@ -805,7 +811,7 @@
           <div class="orders-toolbar">
             <div class="orders-filter-field orders-search-field">
               <label for="orderSearch">Search orders</label>
-              <input type="search" id="orderSearch" placeholder="Company, email, order number..." oninput="searchOrders()">
+              <input type="search" id="orderSearch" placeholder="Company, email, order number..." oninput="searchSchedule('searchOrders',()=>searchOrders())">
             </div>
             <div class="orders-filter-field">
               <label for="orderPeriodFilter">Order period</label>
@@ -898,13 +904,13 @@
         </div>
 
         <div class="card">
-          <h2>Your Products</h2>
+          <div class="smooth-heading"><h2>Your Products</h2><button class="secondary-btn" type="button" onclick="loadProducts()">Refresh products</button></div><p id="productsRefreshStatus" class="smooth-status" role="status"></p>
 
           <input
             type="text"
             id="productSearch"
             placeholder="Search products (opens matching categories)..."
-            oninput="searchProducts()"
+            oninput="searchSchedule('searchProducts',()=>searchProducts())"
           >
 
           <select id="productCategoryFilter" onchange="searchProducts()" aria-label="Filter by category"><option value="">All categories</option></select>
@@ -935,6 +941,20 @@
       }
     );
 
+    let activeAdminSection = null, adminEpoch = 0, loginBusy = false, productRequest = 0;
+    let orderWrites = 0, profitSnapshot = null, profitFetch = null;
+    const pendingReads = new Map(), searchTimers = new Map();
+    const searchSchedule = (key, fn) => {
+      clearTimeout(searchTimers.get(key));
+      searchTimers.set(key,setTimeout(()=>{searchTimers.delete(key);fn();},140));
+    };
+    function invalidateProfit(){profitSnapshot=null;profitFetch=null;profitRequest++;pendingReads.clear();}
+    function resetSmoothState(){
+      adminEpoch++;activeAdminSection=null;productRequest++;pendingReads.clear();
+      for(const timer of searchTimers.values())clearTimeout(timer);
+      searchTimers.clear();orderWrites=0;profitSnapshot=null;profitFetch=null;
+      catalogQuantityDrafts.clear();catalogRenderKey='';catalogLimit=48;
+    }
     function escapeHtml(value) {
       return String(value ?? "")
         .replace(/&/g, "&amp;")
@@ -983,7 +1003,11 @@
         return;
       }
 
-      message.textContent = "Signing in...";
+      if(loginBusy)return;
+      loginBusy=true;
+      const button=document.querySelector('#loginArea button');
+      button.disabled=true;message.textContent="Signing in...";
+      try {
 
       const { error } =
         await supabaseClient.auth.signInWithPassword({
@@ -998,10 +1022,13 @@
       }
 
       message.textContent = "";
-      showAdmin();
+      await showAdmin();
+      } catch(error){message.textContent='Login failed: '+error.message;}
+      finally{loginBusy=false;button.disabled=false;}
     }
 
     async function logout() {
+      resetSmoothState();
       await supabaseClient.auth.signOut({ scope: "local" });
       customers=[]; loginAccounts=[]; customerShopLinks=[]; customersReady=false; customerRequest++; orderPriceRequest++; orderPriceReady=false; activeOrderCustomer=''; activeOrderLogin=null; orderSpecialPrices.clear(); editingCustomer=null; el('orderPricingStatus').textContent=''; el('orderCustomerSearch').value=''; el('orderCustomerCount').textContent=''; orderProducts=[]; catalogReady=false; catalogLoadError=''; cart=[]; catalogRequest++; selectedOrderCategory=null; el("orderProductSearch").value=""; el("orderCategories").replaceChildren(); el("orderCatalog").replaceChildren(); el("catalogStatus").textContent=""; renderCustomers(); renderCustomerGroups(); el('customerGroupMessage').textContent=''; renderCart(); document.getElementById("orderCustomer").replaceChildren(); document.getElementById("delivery").textContent=""; document.getElementById("customerForm").reset(); document.getElementById("createLoginForm").reset(); document.getElementById("createLoginMessage").textContent="";
 
@@ -1029,20 +1056,23 @@
       document.getElementById("adminArea").style.display =
         "block";
 
+      resetSmoothState();
       showAdminSection("profit");
-      loadOrders();
-      loadProducts();
     }
 
     function showAdminSection(section, preferredCustomer) {
+      const changed=activeAdminSection!==section;
+      activeAdminSection=section;
       for(const name of ['orders','products','customers','create','profit','special']) {
         document.getElementById(name+'Section').classList.toggle('active',name===section);
         document.getElementById(name+'Tab').classList.toggle('active',name===section);
       }
+      if(!changed&&!preferredCustomer)return;
       if(section==='customers'||section==='create') loadCustomers(preferredCustomer);
       if(section==='create') loadOrderProducts();
-      if(section==='profit') loadProfit();
+      if(section==='profit') loadProfit(true);
       if(section==='orders') loadOrders();
+      if(section==='products') loadProducts();
       if(section==='special') loadSpecialCustomers(preferredCustomer);
     }
     let orderRequest=0;
@@ -1059,7 +1089,7 @@
     async function fetchAllOrderItems(orderIds){
       if(!orderIds.length)return [];
       const wanted=new Set(orderIds.map(String));
-      const items=await readPages('order_items','id,order_id,product_name,quantity,unit_price','id');
+      const items=await readPages('order_items','id,order_id,product_id,product_name,quantity,unit_price','id');
       return items.filter(i=>wanted.has(String(i.order_id)));
     }
     async function fetchOrderPayments(){
@@ -1109,6 +1139,13 @@
         </details>
       </div>`;
     }
+    function refreshOrderSummaryFromCache(){
+      const entries=[...printableOrders.values()];
+      showOrderPaymentSummary(entries.map(x=>x.order),paymentMapOf(entries.map(x=>x.payment).filter(Boolean)));
+      searchOrders();
+    }
+    function beginOrderWrite(){orderWrites++;orderRequest++;return adminEpoch;}
+    function finishOrderWrite(epoch){if(epoch===adminEpoch)orderWrites=Math.max(0,orderWrites-1);}
     function updatePaymentDateField(select){
       const panel=select.closest('.order-payment-panel');
       const wrap=panel.querySelector('.payment-date-wrap'),date=panel.querySelector('.payment-date');
@@ -1122,18 +1159,23 @@
       if(status==='Paid'&&(!date||date>nyDate(new Date()))){feedback.textContent='Enter the actual date the full payment was received.';return;}
       if(panel.dataset.currentPayment==='Paid'&&status!=='Paid'&&!confirm('Change this paid order to '+paymentLabel(status)+'? This will remove it from collected sales.'))return;
       if(status==='Paid'&&panel.dataset.currentPayment!=='Paid'&&!confirm('Confirm that the full order amount has been received.'))return;
-      const requestAtSave=orderRequest;
+      const epoch=beginOrderWrite();
       button.disabled=true;feedback.textContent='Saving payment...';
       try{
-        const {error}=await supabaseClient.rpc('gans_set_order_payment',{target_order_id:panel.dataset.orderId,new_status:status,payment_date:status==='Paid'?date:null});
+        const {data,error}=await supabaseClient.rpc('gans_set_order_payment',{target_order_id:panel.dataset.orderId,new_status:status,payment_date:status==='Paid'?date:null});
         if(error)throw error;
-        feedback.textContent='Payment saved.';
-        if(el('adminArea').style.display==='none')return;
-        if(requestAtSave!==orderRequest&& !el('ordersSection').classList.contains('active') && !el('profitSection').classList.contains('active'))return;
-        await loadOrders();
-        if(el('profitSection').classList.contains('active'))await loadProfit();
+        if(epoch!==adminEpoch)return;
+        const entry=printableOrders.get(panel.dataset.orderId);
+        if(entry){
+          entry.payment=data;
+          const card=panel.closest('.order');card.dataset.paymentStatus=paymentState(data);
+          panel.outerHTML=renderPaymentEditor(entry.order,data);
+          refreshOrderSummaryFromCache();
+        }
+        invalidateProfit();
+        if(activeAdminSection==='profit')loadProfit(true);
       }catch(error){feedback.textContent='Could not save payment: '+error.message;}
-      finally{button.disabled=false;}
+      finally{finishOrderWrite(epoch);button.disabled=false;}
     }
 
     // Customer-facing order PDF: saved order details only, no purchase costs.
@@ -1335,18 +1377,18 @@
     }
 
     async function loadOrders() {
+      if(orderWrites)return;
       const req=++orderRequest;
-      printableOrders.clear();
       const container =
         document.getElementById("orders");
 
       const countContainer =
         document.getElementById("orderCount");
 
-      container.innerHTML =
-        '<div class="empty">Loading orders...</div>';
-
-      countContainer.innerHTML = "";
+      if(!container.querySelector('.order')){
+        container.innerHTML='<div class="empty">Loading orders...</div>';
+      }
+      countContainer.textContent='Refreshing orders…';
       el('ordersFilterEmpty').hidden=true;
 
       try {
@@ -1355,6 +1397,7 @@
         const payments=paymentMapOf(paymentRows);
         showOrderPaymentSummary(orders,payments);
         if (!orders.length) {
+          printableOrders.clear();countContainer.textContent='No orders';
           container.innerHTML =
             '<div class="empty">No customer orders were returned by Supabase.</div>';
           return;
@@ -1388,6 +1431,7 @@
           </div>
         `;
 
+        printableOrders.clear();
         container.innerHTML = orders
           .map(order => {
             const items =
@@ -1573,8 +1617,9 @@
         searchOrders();
       } catch (error) {
         if(req!==orderRequest)return;
+        console.error('Order loading error:', error);
+        if(container.querySelector('.order')){countContainer.textContent='Refresh failed: '+(error.message||error);return;}
         el('orderPaymentSummary').replaceChildren();
-        console.error("Order loading error:", error);
 
         container.innerHTML = `
           <div class="empty error">
@@ -1592,17 +1637,24 @@
       const status=button.dataset.status;
       if(!['Pending','Shipped','Delivered'].includes(status)||editor.dataset.saving)return;
       editor.dataset.saving='true';
+      const epoch=beginOrderWrite();
       const buttons=editor.querySelectorAll('button');
       buttons.forEach(b=>b.disabled=true);feedback.textContent='Saving...';
       try {
         const {data,error}=await supabaseClient.from('orders').update({status}).eq('id',editor.dataset.orderId).select('id,status').single();
         if(error)throw error;
+        if(epoch!==adminEpoch)return;
         const badge=editor.querySelector('summary');badge.textContent=data.status;badge.dataset.status=data.status;
-        popup.open=false;feedback.textContent='';
-        await loadProducts();
-        await loadOrders();
+        popup.open=false;feedback.textContent='Saved.';
+        const entry=printableOrders.get(editor.dataset.orderId);
+        if(entry)entry.order.status=data.status;
+        refreshOrderSummaryFromCache();
+        invalidateProfit();
+        productRequest++;
+        if(activeAdminSection==='products')loadProducts();
+        if(activeAdminSection==='profit')loadProfit(true);
       } catch(err){feedback.textContent='Could not save: '+err.message;}
-      finally{delete editor.dataset.saving;buttons.forEach(b=>b.disabled=false);}
+      finally{finishOrderWrite(epoch);delete editor.dataset.saving;buttons.forEach(b=>b.disabled=false);}
     }
     document.addEventListener('click', e=>{document.querySelectorAll('.status-popup[open]').forEach(p=>{if(!p.contains(e.target))p.open=false;});});
     document.addEventListener('keydown', e=>{if(e.key==='Escape')document.querySelectorAll('.status-popup[open]').forEach(p=>p.open=false);});
@@ -1716,6 +1768,7 @@
           if(el('adminArea').style.display==='block'&&el('productsSection').classList.contains('active'))await loadProducts();
           return;
         }
+        productRequest++;el("productsRefreshStatus").textContent="";
         updateStockDisplay(item,product,result.stock);
         if(!result.saved){
           input.value=result.stock==null?'':String(result.stock);
@@ -1751,33 +1804,20 @@
     }
 
     async function loadProducts() {
-      const container =
-        document.getElementById("products");
-
-      const openCategories = new Set([...container.querySelectorAll("details[open]")].map(section => section.dataset.category));
-      container.innerHTML =
-        '<div class="empty">Loading products...</div>';
-
-      const { data, error } = await supabaseClient
-        .from("products")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (error) {
-        container.innerHTML = `
-          <div class="empty error">
-            ${escapeHtml(error.message)}
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = "";
-
-      let costs;
-      try { costs = new Map((await readPages('gans_product_costs','product_id,purchase_price','product_id')).map(x=>[String(x.product_id),x.purchase_price])); }
-      catch(err){container.textContent='Cannot load private costs: '+err.message;return;}
-      for(const p of data||[]) p.purchase_price=costs.get(String(p.id))??null;
+      const req=++productRequest,container=el('products'),status=el('productsRefreshStatus');
+      status.textContent='Refreshing products…';
+      const hadProducts=!!container.querySelector('.product');
+      if(!hadProducts)container.innerHTML='<div class="empty">Loading products...</div>';
+      let data;
+      try{
+        const [rows,costRows]=await Promise.all([readPages('products','*','id'),readPages('gans_product_costs','product_id,purchase_price','product_id')]);
+        if(req!==productRequest)return;
+        const costs=new Map(costRows.map(x=>[String(x.product_id),x.purchase_price]));
+        data=rows.map(p=>({...p,purchase_price:costs.get(String(p.id))??null}));
+      }catch(err){if(req!==productRequest)return;status.textContent='Cannot load products: '+err.message;if(!hadProducts)container.textContent=status.textContent;return;}
+      const openCategories=new Set([...container.querySelectorAll('details[open]')].map(section=>section.dataset.category));
+      const fragment=document.createDocumentFragment();
+      status.textContent='';
       const filter = document.getElementById("productCategoryFilter");
       const previous = filter.value;
       filter.replaceChildren(new Option("All categories", ""));
@@ -1797,7 +1837,7 @@
         const heading = document.createElement("summary");
         heading.textContent = category + " (" + groups.get(category).length + ")";
         section.appendChild(heading);
-        container.appendChild(section);
+        fragment.appendChild(section);
         groups.get(category).sort((a,b) => compare(String(a.name || ""), String(b.name || ""))).forEach(product => {
         const item =
           document.createElement("div");
@@ -1807,7 +1847,7 @@
         const image = product.image_url
           ? `
             <img
-              loading="lazy"
+              loading="lazy" decoding="async"
               src="${escapeHtml(product.image_url)}"
               alt="${escapeHtml(product.name || "Product")}"
             >
@@ -1884,6 +1924,7 @@
         section.appendChild(item);
         });
       }
+      container.replaceChildren(fragment);
       if (groups.has(previous)) filter.value = previous;
       searchProducts();
 
@@ -1915,7 +1956,14 @@
       });
     }
 
-    async function saveProduct() {
+    async function saveProduct(){
+      const button=document.querySelector('button[onclick="saveProduct()"]');
+      if(button.disabled)return;
+      button.disabled=true;
+      try{await saveProductInternal();}catch(error){el('message').textContent=error.message||String(error);}
+      finally{button.disabled=false;}
+    }
+    async function saveProductInternal() {
       const message =
         document.getElementById("message");
 
@@ -2427,7 +2475,7 @@ function renderCustomers(){
 }
 async function showDelivery(){
   const req=++orderPriceRequest, id=el('orderCustomer').value, c=customerFor(id), a=customerAccount(c);
-  if(activeOrderCustomer!==id){cart=[];activeOrderCustomer=id;el('orderMessage').textContent='';}
+  if(activeOrderCustomer!==id){cart=[];catalogQuantityDrafts.clear();activeOrderCustomer=id;el('orderMessage').textContent='';}
   activeOrderLogin=c?.login_user_id||null;orderPriceReady=false;orderSpecialPrices=new Map();
   el('delivery').textContent=c?[c.company_name,c.customer_name,c.phone,[c.address_line1,c.address_line2,c.city,c.state,c.zip_code].filter(Boolean).join(', '),a?'Login: '+a.email:'No linked website login'].filter(Boolean).join('\n'):'';
   el('orderPricingStatus').textContent=c?'Loading customer prices…':'Select a customer to see their prices.';
@@ -2454,21 +2502,18 @@ function repriceCart(){
   cart=cart.filter(x=>{const p=orderProducts.find(p=>p.id===x.product_id);if(!p||!validPrice(priceFor(p)))return false;x.price=Number(priceFor(p));return true;});
 }
 let selectedOrderCategory = null;
+const catalogQuantityDrafts=new Map();
+let catalogRenderKey='',catalogLimit=48;
 let catalogRequest = 0, catalogReady = false, catalogLoadError = '';
 const catalogCategory = p => String(p.category || '').trim() || 'Uncategorized';
 async function loadOrderProducts(){
   if(submittingOrder)return;
   const request = ++catalogRequest;
-  catalogReady=false;catalogLoadError='';orderProducts=[];renderCart();
+  catalogReady=false;catalogLoadError='';renderCart();
   el('catalogStatus').textContent='Loading products...';el('retryOrderCatalog').hidden=true;
-  el('orderCatalog').replaceChildren(); el('orderCategories').replaceChildren();
+  renderOrderProducts();
   try {
-    const rows=[];
-    for(let offset=0;;offset+=200){
-      const {data,error}=await supabaseClient.from('products').select('id,name,category,price,image_url').order('name').order('id').range(offset,offset+199);
-      if(error)throw error;
-      rows.push(...data); if(data.length<200)break;
-    }
+    const rows=(await readPages('products','id,name,category,price,image_url','id')).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))||Number(a.id)-Number(b.id));
     if(request!==catalogRequest)return;
     orderProducts=rows;catalogReady=true;catalogLoadError='';
     if(selectedOrderCategory!==null && selectedOrderCategory!=='' && !rows.some(p=>catalogCategory(p)===selectedOrderCategory))selectedOrderCategory=null;
@@ -2488,23 +2533,32 @@ function orderCustomerPricesReady(){
   return customersReady&&orderPriceReady&&Boolean(activeOrderCustomer)&&activeOrderCustomer===el('orderCustomer').value;
 }
 function renderOrderProducts(){
-  const q=el('orderProductSearch').value.trim().toLowerCase(),root=el('orderCatalog');root.replaceChildren();
+  const q=el('orderProductSearch').value.trim().toLowerCase(),root=el('orderCatalog');
+  const key=JSON.stringify([selectedOrderCategory,q]),same=key===catalogRenderKey,scroll=same?root.scrollTop:0;
+  if(!same){catalogRenderKey=key;catalogLimit=48;}
+  if(!catalogReady){
+    root.querySelectorAll('button,input').forEach(control=>control.disabled=true);
+    el('retryOrderCatalog').hidden=!catalogLoadError;
+    el('catalogStatus').textContent=catalogLoadError?'Could not load products: '+catalogLoadError:'Loading products…';
+    return;
+  }
+  const fragment=document.createDocumentFragment();
   el('retryOrderCatalog').hidden=!catalogLoadError;
   if(!catalogReady){
     el('catalogStatus').textContent=catalogLoadError?'Could not load products: '+catalogLoadError:'Loading products...';
     return;
   }
-  if(!orderProducts.length){el('catalogStatus').textContent='No products are available.';return;}
+  if(!orderProducts.length){root.replaceChildren();el('catalogStatus').textContent='No products are available.';return;}
   const pricesReady=orderCustomerPricesReady();
   const previewNote=pricesReady?'':' — regular price preview. Select a customer and wait for their pricing before adding products.';
-  if(selectedOrderCategory===null&&!q){el('catalogStatus').textContent='Choose a category above or search for a product.'+(!pricesReady?' You can browse before selecting a customer.':'');return;}
+  if(selectedOrderCategory===null&&!q){root.replaceChildren();el('catalogStatus').textContent='Choose a category above or search for a product.'+(!pricesReady?' You can browse before selecting a customer.':'');return;}
   const matches=orderProducts.filter(p=>(!selectedOrderCategory||catalogCategory(p)===selectedOrderCategory)&&[p.name,catalogCategory(p)].join(' ').toLowerCase().includes(q));
-  el('catalogStatus').textContent=matches.length+' product(s) found'+previewNote;
-  for(const p of matches){
+  el('catalogStatus').textContent='Showing '+Math.min(matches.length,catalogLimit)+' of '+matches.length+' products'+previewNote;
+  for(const p of matches.slice(0,catalogLimit)){
     const card=document.createElement('article');card.className='catalog-product';
     const fallback=()=>{const d=document.createElement('div');d.className='catalog-placeholder';d.textContent='No photo available';return d;};
     let url;try{url=new URL(p.image_url);if(!['https:','http:'].includes(url.protocol))url=null;}catch{}
-    if(url){const img=document.createElement('img');img.loading='lazy';img.alt=p.name||'Product';img.src=url.href;img.onerror=()=>img.replaceWith(fallback());card.append(img);}else card.append(fallback());
+    if(url){const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.alt=p.name||'Product';img.src=url.href;img.onerror=()=>img.replaceWith(fallback());card.append(img);}else card.append(fallback());
     const name=document.createElement('strong');name.className='catalog-product-name';name.textContent=p.name||'Unnamed product';
     const effective=pricesReady?priceFor(p):p.price, isSpecial=pricesReady&&orderSpecialPrices.has(String(p.id)), priced=validPrice(effective);
     const canAdd=pricesReady&&priced&&!submittingOrder;
@@ -2514,10 +2568,15 @@ function renderOrderProducts(){
       const badge=document.createElement('span');badge.className='catalog-price-badge';badge.textContent='Special price';price.append(badge);
       if(validPrice(p.price)){const regular=document.createElement('span');regular.className='catalog-regular-price';regular.textContent='Regular: '+formatMoney(p.price);price.append(regular);}
     }
-    const label=document.createElement('label');label.textContent='Boxes';const qty=document.createElement('input');qty.type='number';qty.min='1';qty.max='100000';qty.step='1';qty.value='1';qty.disabled=!canAdd;label.append(qty);
+    const label=document.createElement('label');label.textContent='Boxes';const qty=document.createElement('input');qty.type='number';qty.min='1';qty.max='100000';qty.step='1';qty.value=catalogQuantityDrafts.get(String(p.id))??'1';qty.disabled=!canAdd;qty.addEventListener('input',()=>catalogQuantityDrafts.set(String(p.id),qty.value));label.append(qty);
     const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent=pricesReady?'Add to order':(activeOrderCustomer?'Customer pricing required':'Select customer first');btn.disabled=!canAdd;btn.onclick=()=>addOrderItem(p,Number(qty.value));
-    card.append(name,price,label,btn);root.append(card);
+    card.append(name,price,label,btn);fragment.append(card);
   }
+  if(matches.length>catalogLimit){
+    const more=document.createElement('button');more.type='button';more.className='secondary-btn catalog-more';more.textContent='Show more products ('+(matches.length-catalogLimit)+' remaining)';
+    more.onclick=()=>{catalogLimit+=48;renderOrderProducts();};fragment.append(more);
+  }
+  root.replaceChildren(fragment);root.scrollTop=scroll;
 }
 function addOrderItem(p,q){
   if(!orderCustomerPricesReady()||!catalogReady||submittingOrder||!validPrice(priceFor(p)))return;
@@ -2551,13 +2610,27 @@ async function placeOrder(){
   try{
     const {data,error}=await supabaseClient.rpc('gans_place_linked_business_order',{customer_id:customerId,expected_login_id:loginId,items:cart.map(({product_id,quantity,price})=>({product_id,quantity,expected_price:price}))});
     if(error)throw error;
-    if(activeOrderCustomer===customerId)cart=[];el('orderMessage').textContent='Order saved: '+data;await loadOrders();
+    if(activeOrderCustomer===customerId){cart=[];catalogQuantityDrafts.clear();}el('orderMessage').textContent='Order saved: '+data;invalidateProfit();if(activeAdminSection==='orders')loadOrders();if(activeAdminSection==='profit')loadProfit(true);
   }catch(err){el('orderMessage').textContent=err.message;if(activeOrderCustomer===customerId)await showDelivery();}
   finally{submittingOrder=false;filterOrderCustomers();renderCart();renderOrderProducts();}
 }
 
     let profitRequest=0;
-    async function readPages(table,columns,key){const rows=[];for(let offset=0;;offset+=200){const {data,error}=await supabaseClient.from(table).select(columns).order(key).range(offset,offset+199);if(error)throw error;rows.push(...data);if(data.length<200)return rows;}}
+    async function readPages(table,columns,key){
+      const session=adminEpoch,cacheKey=[session,table,columns,key].join('|');
+      if(pendingReads.has(cacheKey))return pendingReads.get(cacheKey);
+      const promise=(async()=>{
+        const rows=[],size=500;
+        for(let offset=0;;offset+=size){
+          const {data,error}=await supabaseClient.from(table).select(columns).order(key).range(offset,offset+size-1);
+          if(error)throw error;
+          if(session!==adminEpoch)throw Error('Session changed.');
+          rows.push(...data);if(data.length<size)return rows;
+        }
+      })();
+      pendingReads.set(cacheKey,promise);
+      try{return await promise;}finally{if(pendingReads.get(cacheKey)===promise)pendingReads.delete(cacheKey);}
+    }
     function updateUnitProfit(){const c=el('purchasePrice').value,p=el('price').value;el('unitProfit').textContent=c!==''&&p!==''?'Gross profit per selling unit: '+formatMoney(Number(p)-Number(c)):'';}
     el('purchasePrice').addEventListener('input',updateUnitProfit);el('price').addEventListener('input',updateUnitProfit);
     const nyDate=d=>{
@@ -2621,17 +2694,22 @@ async function placeOrder(){
     function profitDetails(report){
       return `<p>Recorded cost: ${formatMoney(report.cost)} · Costed-item profit: ${formatMoney(report.profit)}</p><p>Margin: ${report.complete&&report.revenue>0?(report.profit/report.revenue*100).toFixed(1)+'%':'Unavailable'}</p><p class="report-note">Items missing costs: ${report.missing} · Orders without item details: ${report.noItems}</p>`;
     }
-    async function loadProfit(){
-      const req=++profitRequest,root=el('profitResults');root.textContent='Loading profit report...';
+    async function loadProfit(force=false){
+      const req=++profitRequest,session=adminEpoch,root=el('profitResults'),status=el('profitRefreshStatus');
+      if(force)profitSnapshot=null;
+      if(!profitSnapshot)status.textContent='Refreshing report…';
+      if(!root.children.length&&!profitSnapshot)root.textContent='Loading profit report…';
       try{
         const range=reportDateRange();
-        const [orders,items,costs,paymentRows]=await Promise.all([
-          readPages('orders','id,status,total,created_at,company_name','id'),
-          readPages('order_items','id,order_id,product_id,product_name,quantity,unit_price','id'),
-          readPages('gans_sale_costs','order_item_id,purchase_price','order_item_id'),
-          fetchOrderPayments()
-        ]);
-        if(req!==profitRequest)return;
+        if(!profitSnapshot){
+          if(!profitFetch)profitFetch=Promise.all([fetchAllOrders(),readPages('order_items','id,order_id,product_id,product_name,quantity,unit_price','id'),readPages('gans_sale_costs','order_item_id,purchase_price','order_item_id'),fetchOrderPayments()]);
+          const pending=profitFetch;
+          try{const result=await pending;if(session!==adminEpoch||req!==profitRequest)return;profitSnapshot=result;}
+          finally{if(profitFetch===pending&&req===profitRequest)profitFetch=null;}
+        }
+        if(req!==profitRequest||session!==adminEpoch)return;
+        status.textContent='';
+        const [orders,items,costs,paymentRows]=profitSnapshot;
         const report=computePaymentReport(orders,items,costs,paymentRows,range);
         const c=report.collectedProfit,d=report.deliveredProfit,m=report.outstanding;
         root.innerHTML=`
@@ -2665,7 +2743,7 @@ async function placeOrder(){
             <details class="report-detail"><summary>Delivered order profit by product</summary>${profitTable(d.groups)}</details>
             <details class="report-detail"><summary>Delivered order profit by order</summary>${profitTable(d.byOrder)}</details>
           </div>`;
-      }catch(err){if(req===profitRequest)root.textContent='Unable to load profit: '+err.message;}
+      }catch(err){if(req===profitRequest){status.textContent='Unable to refresh profit: '+err.message;if(!root.children.length)root.textContent=status.textContent;}}
     }
 
 let specialRequest=0,specialProducts=[],specialPrices=new Map(),specialReady=false;
@@ -2718,22 +2796,26 @@ function renderSpecialPrices(){
  for(const c of [...groups.keys()].sort(specialCompare)){
  const section=document.createElement('details');section.className='product-category';section.open=Boolean(q||category||specialOpen.has(c));
  const heading=document.createElement('summary');heading.textContent=c+' ('+groups.get(c).length+')';section.append(heading);root.append(section);
- section.addEventListener('toggle',()=>{if(!q&&!category){if(section.open)specialOpen.add(c);else specialOpen.delete(c);}});
+ let populated=false;
+ function populate(){if(populated)return;populated=true;
  groups.get(c).sort((a,b)=>specialCompare(a.name,b.name)).forEach(p=>{
  const key=String(p.id),row=document.createElement('div');row.className='product special-product';
  const title=document.createElement('strong');title.className='special-product-title';title.textContent=p.name||'Unnamed product';
  const regular=document.createElement('p');regular.className='special-product-regular';regular.textContent='Regular price: '+(p.price==null?'Price pending':formatMoney(p.price));
  const input=document.createElement('input');input.type='number';input.min='0';input.step='0.01';input.placeholder='Special price';input.value=specialPrices.get(key)??'';input.setAttribute('aria-label','Special price for '+p.name);
  const save=document.createElement('button'),remove=document.createElement('button');save.type='button';save.className='primary';remove.type='button';remove.className='secondary-btn';save.textContent='Save special price';remove.textContent='Remove special price';remove.disabled=!specialPrices.has(key);
- async function change(del){if(uid!==el('specialCustomer').value)return;if(!del&&(input.value.trim()===''||!input.checkValidity()||!Number.isFinite(Number(input.value)))){el('specialMessage').textContent='Enter a valid nonnegative price.';return;}save.disabled=remove.disabled=true;try{const result=await supabaseClient.rpc('gans_set_group_special_price',{selected_login_id:uid,expected_pricing_id:pricingUid,target_product_id:p.id,new_price:del?null:Number(input.value)});if(result.error)throw result.error;if(uid!==el('specialCustomer').value)return;await loadSpecialPrices();el('specialMessage').textContent=(del?'Special price removed.':'Special price saved.')+(groupRole(uid,specialShopLinks)!=='standalone'?' Shared pricing updated for the entire account group.':'');}catch(e){el('specialMessage').textContent=e.message;}finally{save.disabled=false;remove.disabled=!specialPrices.has(key);}}
+ async function change(del){if(save.disabled||uid!==el('specialCustomer').value)return;const saveRequest=specialRequest;if(!del&&(input.value.trim()===''||!input.checkValidity()||!Number.isFinite(Number(input.value)))){el('specialMessage').textContent='Enter a valid nonnegative price.';return;}const submittedPrice=del?null:Number(input.value);save.disabled=remove.disabled=input.disabled=true;try{const result=await supabaseClient.rpc('gans_set_group_special_price',{selected_login_id:uid,expected_pricing_id:pricingUid,target_product_id:p.id,new_price:submittedPrice});if(result.error)throw result.error;if(saveRequest!==specialRequest||uid!==el('specialCustomer').value||pricingUid!==specialPricingUid)return;if(del){specialPrices.delete(key);input.value='';}else{specialPrices.set(key,submittedPrice);}pendingReads.clear();el('specialMessage').textContent=(del?'Special price removed.':'Special price saved.')+(groupRole(uid,specialShopLinks)!=='standalone'?' Shared pricing updated for the entire account group.':'');}catch(e){el('specialMessage').textContent=e.message;}finally{save.disabled=input.disabled=false;remove.disabled=!specialPrices.has(key);}}
  save.onclick=()=>change(false);remove.onclick=()=>change(true);
  const fallback=()=>{const d=document.createElement('div');d.className='catalog-placeholder';d.textContent='No photo available';return d;};
  let url;try{url=new URL(p.image_url);if(!['https:','http:'].includes(url.protocol))url=null;}catch{}
- if(url){const img=document.createElement('img');img.loading='lazy';img.alt=p.name||'Product';img.onerror=()=>img.replaceWith(fallback());img.src=url.href;row.append(img);}else row.append(fallback());
+ if(url){const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.alt=p.name||'Product';img.onerror=()=>img.replaceWith(fallback());img.src=url.href;row.append(img);}else row.append(fallback());
  const info=document.createElement('div');info.className='special-product-info';
  const field=document.createElement('label');field.textContent='Special price ($)';field.append(input);
  const actions=document.createElement('div');actions.className='actions';actions.append(save,remove);info.append(title,regular,field,actions);row.append(info);section.append(row);
  });
+ }
+ section.addEventListener('toggle',()=>{if(!q&&!category){if(section.open)specialOpen.add(c);else specialOpen.delete(c);}if(section.open)populate();});
+ if(section.open)populate();
  }
 }
 
