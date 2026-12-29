@@ -578,6 +578,11 @@
     .customer-group-shop button{font-size:13px;padding:9px 12px}
     .group-empty{color:#bbb;font-size:14px}
     @media(max-width:600px){.customer-group-form{grid-template-columns:1fr}}
+    /* Customer order PDF action */
+    .order-download-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0 15px; }
+    .order-download-actions .order-pdf-button { width:auto; margin:0; background:#f1c232; color:#111; font-weight:700; padding:10px 15px; border-radius:7px; }
+    .order-download-actions .order-pdf-button:disabled { opacity:.6; cursor:wait; }
+    .order-download-feedback { color:#aaa; font-size:12px; }
 </style>
 </head>
 
@@ -1007,6 +1012,7 @@
         "block";
 
       orderRequest++;
+      printableOrders.clear();
       document.getElementById("orders").innerHTML = "";
       el("orderPaymentSummary").replaceChildren();el("orderPaymentFilter").value="";el("orderPeriodFilter").value="all";el("orderSearch").value="";el("ordersFilterEmpty").hidden=true;el("orderCount").textContent="";
       document.getElementById("products").innerHTML = "";
@@ -1130,8 +1136,207 @@
       finally{button.disabled=false;}
     }
 
+    // Customer-facing order PDF: saved order details only, no purchase costs.
+    const printableOrders = new Map();
+
+    function orderPdfLines(ctx, value, width) {
+      const text = String(value ?? '').trim() || 'Not provided';
+      const lines = [];
+      for (const paragraph of text.split(/\r?\n/)) {
+        let line = '';
+        for (const word of paragraph.trim().split(/\s+/)) {
+          if (ctx.measureText(line ? line + ' ' + word : word).width <= width) {
+            line = line ? line + ' ' + word : word;
+            continue;
+          }
+          if (line) { lines.push(line); line = ''; }
+          for (const ch of Array.from(word)) {
+            if (line && ctx.measureText(line + ch).width > width) {
+              lines.push(line); line = '';
+            }
+            line += ch;
+          }
+        }
+        lines.push(line);
+      }
+      return lines;
+    }
+
+    function buildOrderPdfPages(order, items, payment) {
+      const W=612, H=792, M=42, RIGHT=W-M, BODY_BOTTOM=728, SCALE=2;
+      const pages=[];
+      const number=String(order.id||'').slice(0,8).toUpperCase();
+      let canvas,ctx,y;
+      function font(size=11,bold=false) {
+        ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';
+      }
+      function txt(value,x,top,size=11,bold=false,color='#15231b',align='left') {
+        font(size,bold); ctx.fillStyle=color; ctx.textAlign=align;
+        ctx.textBaseline='top'; ctx.fillText(String(value),x,top);
+      }
+      function rule(top,color='#d4dcd7') {
+        ctx.fillStyle=color;ctx.fillRect(M,top,W-2*M,0.8);
+      }
+      function startPage() {
+        canvas=document.createElement('canvas');canvas.width=W*SCALE;canvas.height=H*SCALE;
+        ctx=canvas.getContext('2d');ctx.scale(SCALE,SCALE);
+        ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+        ctx.fillStyle='#214936';ctx.fillRect(0,0,W,8);
+        txt('GANS MERCHANDISE',M,30,21,true,'#214936');
+        txt('ENTERPRISES, LLC',M,56,9,true,'#53675d');
+        txt('ORDER SUMMARY',RIGHT,31,16,true,'#214936','right');
+        txt('Order #'+number,RIGHT,55,11,true,'#15231b','right');
+        rule(77);y=91;
+        pages.push(canvas);
+      }
+      function ensure(height) {
+        if(y+height>BODY_BOTTOM)startPage();
+      }
+      function field(label,value) {
+        font(11);
+        const lines=orderPdfLines(ctx,value,RIGHT-M-112);
+        for(let j=0;j<lines.length;j++){
+          ensure(15);
+          if(j===0)txt(label,M,y,10,true,'#53675d');
+          txt(lines[j],M+112,y,11);
+          y+=15;
+        }
+        y+=4;
+      }
+      function heading(label) {
+        ensure(34);txt(label,M,y,13,true,'#214936');y+=23;
+      }
+      function tableHeader() {
+        ctx.fillStyle='#e9f1ec';ctx.fillRect(M,y,RIGHT-M,26);
+        txt('PRODUCT',M+8,y+8,9,true,'#214936');
+        txt('BOXES',375,y+8,9,true,'#214936','right');
+        txt('UNIT PRICE',462,y+8,9,true,'#214936','right');
+        txt('LINE TOTAL',RIGHT-8,y+8,9,true,'#214936','right');
+        y+=26;
+      }
+      function continueTable() {startPage();tableHeader();}
+      startPage();
+      const date=order.created_at?new Date(order.created_at):null;
+      field('Order reference',String(order.id||''));
+      field('Order date',date&&!Number.isNaN(date.getTime())?
+        date.toLocaleString('en-US',{timeZone:'America/New_York'})+' ET':'Not provided');
+      field('Order status',order.status||'Pending');
+      const status=paymentState(payment);
+      field('Payment status',paymentLabel(status));
+      if(status==='Paid'&&payment?.paid_on)field('Date received',payment.paid_on);
+      y+=7;
+      heading('Customer & delivery details');
+      field('Company',order.company_name);
+      field('Contact',order.customer_name);
+      field('Email',order.order_email);
+      field('Phone',order.phone);
+      field('Delivery address',[order.address_line1,order.address_line2,
+        [order.city,order.state,order.zip_code].filter(Boolean).join(', ')].filter(Boolean).join('\n'));
+      y+=9;
+      ensure(65);heading('Order items');tableHeader();
+      if(!items.length) {
+        font(11);
+        const lines=orderPdfLines(ctx,order.product_summary||'Item details are not available for this order.',RIGHT-M-16);
+        for(const line of lines) {
+          if(y+18>BODY_BOTTOM)continueTable();
+          txt(line,M+8,y+5);y+=17;
+        }
+        y+=6;
+      }
+      for(const item of items) {
+        font(11);
+        const lines=orderPdfLines(ctx,item.product_name||'Product',281);
+        const quantity=Number(item.quantity||0),price=Number(item.unit_price||0);
+        let offset=0;
+        while(offset<lines.length) {
+          if(y+31>BODY_BOTTOM)continueTable();
+          const count=Math.min(lines.length-offset,Math.floor((BODY_BOTTOM-y-14)/15));
+          if(count<1){continueTable();continue;}
+          const rowHeight=count*15+14;
+          if(offset===0){
+            txt(quantity,375,y+7,11,false,'#15231b','right');
+            txt(formatMoney(price),462,y+7,11,false,'#15231b','right');
+            txt(formatMoney(quantity*price),RIGHT-8,y+7,11,false,'#15231b','right');
+          }
+          for(let i=0;i<count;i++)txt(lines[offset+i],M+8,y+7+i*15);
+          y+=rowHeight;rule(y);offset+=count;
+        }
+      }
+      y+=15;ensure(95);
+      ctx.fillStyle='#e9f1ec';ctx.fillRect(310,y,RIGHT-310,41);
+      txt('ORDER TOTAL (USD)',322,y+15,10,true,'#214936');
+      txt(formatMoney(order.total),RIGHT-12,y+10,18,true,'#214936','right');
+      y+=49;
+      if(status==='Paid')txt('Payment received in full.',RIGHT,y,10,false,'#53675d','right');
+      else if(status==='Credit')txt('Outstanding credit: '+formatMoney(order.total),RIGHT,y,11,true,'#214936','right');
+      else txt('Payment not recorded.',RIGHT,y,10,false,'#53675d','right');
+      pages.forEach((page,i)=>{
+        ctx=page.getContext('2d');
+        rule(752);
+        txt('gansmerchandiseny.com  |  Customer copy',M,762,9,false,'#53675d');
+        txt('Page '+(i+1)+' of '+pages.length,RIGHT,762,9,false,'#53675d','right');
+      });
+      return pages;
+    }
+
+    // Assemble a valid multi-page PDF from high-resolution canvas pages.
+    // No external PDF service, fonts or CDN are required.
+    function orderPdfBlob(pages) {
+      const encoder=new TextEncoder(),chunks=[],offsets=[0];
+      let length=0;
+      function append(value){
+        const bytes=typeof value==='string'?encoder.encode(value):value;
+        chunks.push(bytes);length+=bytes.length;
+      }
+      function object(id,content){
+        offsets[id]=length;append(id+' 0 obj\n');append(content);append('\nendobj\n');
+      }
+      function stream(id,dict,bytes){
+        offsets[id]=length;append(id+' 0 obj\n<< '+dict+' /Length '+bytes.length+' >>\nstream\n');
+        append(bytes);append('\nendstream\nendobj\n');
+      }
+      append('%PDF-1.4\n');append(new Uint8Array([37,226,227,207,211,10]));
+      object(1,'<< /Type /Catalog /Pages 2 0 R >>');
+      const kids=pages.map((_,i)=>(3+i*3)+' 0 R').join(' ');
+      object(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+kids+'] >>');
+      pages.forEach((page,i)=>{
+        const id=3+i*3;
+        object(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Im0 '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>');
+        const jpeg=atob(page.toDataURL('image/jpeg',0.94).split(',')[1]);
+        const bytes=Uint8Array.from(jpeg,c=>c.charCodeAt(0));
+        stream(id+1,'/Type /XObject /Subtype /Image /Width '+page.width+' /Height '+page.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',bytes);
+        stream(id+2,'',encoder.encode('q\n612 0 0 792 0 0 cm\n/Im0 Do\nQ\n'));
+      });
+      const xref=length;
+      append('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
+      for(let i=1;i<offsets.length;i++)append(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
+      append('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+      return new Blob(chunks,{type:'application/pdf'});
+    }
+
+    function downloadOrderPdf(button) {
+      const record=printableOrders.get(button.dataset.orderId);
+      const feedback=button.parentElement.querySelector('.order-download-feedback');
+      if(!record){feedback.textContent='Refresh orders and try again.';return;}
+      button.disabled=true;feedback.textContent='Preparing PDF...';
+      let url;
+      try{
+        const pdf=orderPdfBlob(buildOrderPdfPages(record.order,record.items,record.payment));
+        url=URL.createObjectURL(pdf);
+        const a=document.createElement('a');
+        a.href=url;a.download='GANS_Order_'+String(record.order.id).replace(/[^a-zA-Z0-9-]/g,'_')+'.pdf';
+        document.body.append(a);a.click();a.remove();
+        feedback.textContent='PDF download started. Open it to print.';
+      }catch(error){feedback.textContent='Could not create PDF: '+(error?.message||error);}
+      finally{
+        if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);
+        button.disabled=false;
+      }
+    }
+
     async function loadOrders() {
       const req=++orderRequest;
+      printableOrders.clear();
       const container =
         document.getElementById("orders");
 
@@ -1187,6 +1392,7 @@
           .map(order => {
             const items =
               itemsByOrder.get(String(order.id)) || [];
+            printableOrders.set(String(order.id), {order,items,payment:payments.get(String(order.id))});
 
             const itemsHtml = items.length
               ? items
@@ -1290,6 +1496,10 @@
                   </div>
                 </div>
 
+                <div class="order-download-actions">
+                  <button type="button" class="order-pdf-button" data-order-id="${escapeHtml(order.id)}" onclick="downloadOrderPdf(this)">Download order PDF</button>
+                  <span class="order-download-feedback" role="status" aria-live="polite"></span>
+                </div>
                 ${renderPaymentEditor(order,payments.get(String(order.id)))}
                 <h3>Customer profile</h3>
 
