@@ -1045,6 +1045,36 @@ const SUPABASE_URL = "https://elwrivtrnymkxmdvffyd.supabase.co";
 const SUPABASE_KEY = "sb_publishable_zLn1w_RtuBH1tQt58kcQlA_I6VFi4jb";
 const authClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let pricingGeneration=0;
+const privatePhotoUrls=new Set();
+function releasePrivatePhotos(){
+ for(const url of privatePhotoUrls)URL.revokeObjectURL(url);
+ privatePhotoUrls.clear();
+}
+async function loadPrivatePhotos(rows,generation){
+ const privateRows=rows.filter(p=>p.restricted&&p.restricted_image_path);
+ for(let offset=0;offset<privateRows.length;offset+=5){
+   await Promise.all(privateRows.slice(offset,offset+5).map(async p=>{
+     try{
+       const {data,error}=await authClient.storage.from('gans-private-product-images').download(p.restricted_image_path);
+       if(error||!data||generation!==pricingGeneration)return;
+       const url=URL.createObjectURL(data);privatePhotoUrls.add(url);p.image_url=url;
+     }catch(_){}
+   }));
+   if(generation!==pricingGeneration)return;
+ }
+}
+function clearRestrictedFromScreen(){
+ const restrictedIds=new Set(products.filter(p=>p.restricted).map(p=>String(p.id)));
+ if(!restrictedIds.size)return;
+ products=products.filter(p=>!p.restricted);
+ cart=cart.filter(item=>!restrictedIds.has(String(item.product_id)));
+ releasePrivatePhotos();
+ closeProduct();document.getElementById('detailPhoto').replaceChildren();
+ for(const id of ['detailName','detailCategory','detailDescription','detailPrice','detailAvailability','detailStock'])document.getElementById(id).textContent='';
+ closeBusinessCheckout(true);
+ catalogChanged();render();renderCart();
+}
+
 let currentPricingUser=null;
 let accountSession=null;
 let pricingLoadPending=false,accessCheckPending=false,signInPending=false,signOutPending=false;
@@ -1156,6 +1186,7 @@ function syncSession(session,force=false,verifiedAccess=false){
   currentPricingUser=user;
   if(changed)cart=[];
   pricingReady=false;
+  clearRestrictedFromScreen();releasePrivatePhotos();
   products=products.map(p=>({...p,price:null}));
   catalogChanged();
   clearPrivateViews();
@@ -1192,7 +1223,7 @@ async function loadSupabaseProducts(session,generation,verifiedAccess=false){
       if(!access.error&&access.data===true){
         try{
           const [catalog,result]=await Promise.all([
-            readCatalog("products",publicFields+",price",generation),
+            readCatalog("products",publicFields+",price,restricted,restricted_image_path",generation),
             authClient.rpc("gans_get_my_prices")
           ]);
           if(generation!==pricingGeneration)return;
@@ -1214,8 +1245,10 @@ async function loadSupabaseProducts(session,generation,verifiedAccess=false){
       cart=[];
     }
     if(generation!==pricingGeneration)return;
+    if(approved)await loadPrivatePhotos(rows||[],generation);
+    if(generation!==pricingGeneration)return;
     products=(rows||[]).map(p=>({
-      id:p.id,name:p.name||"",category:p.category||"",
+      id:p.id,name:p.name||"",category:p.category||"",restricted:approved&&Boolean(p.restricted),
       price:approved?(special.has(String(p.id))?special.get(String(p.id)):Number(p.price||0)):null,
       desc:p.description||"",photo:p.image_url||"",moq:"",stock_status:p.stock_status||"In Stock"
     }));
@@ -1248,10 +1281,21 @@ async function recheckCustomerAccess(session,generation){
  try{
    const access=await authClient.rpc("gans_has_customer_access");
    if(generation!==pricingGeneration)return;
-   if(access.error||access.data!==true)syncSession(session,true);
+   if(access.error||access.data!==true){syncSession(session,true);return;}
+   if(products.some(p=>p.restricted)){
+     const check=await authClient.rpc('gans_restricted_access_for',{target_user:session.user.id,target_business:null});
+     if(generation!==pricingGeneration)return;
+     if(check.error||check.data!==true)clearRestrictedFromScreen();
+   }
  }catch(error){if(generation===pricingGeneration)syncSession(session,true);}
  finally{if(generation===pricingGeneration)accessCheckPending=false;}
 }
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'&&accountSession&&pricingReady&&products.some(p=>p.restricted))recheckCustomerAccess(accountSession,pricingGeneration);
+});
+setInterval(()=>{
+ if(accountSession&&pricingReady&&products.some(p=>p.restricted))recheckCustomerAccess(accountSession,pricingGeneration);
+},30000);
 authClient.auth.onAuthStateChange((event,session)=>{
  // Supabase refreshes tokens and can emit SIGNED_IN when refocusing a tab.
  // A same-account event must not close checkout, discard a cart, or redraw the grid.
