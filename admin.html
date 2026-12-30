@@ -600,6 +600,38 @@
 .restricted-verify input,.private-product-check input{width:auto;flex:none;margin-top:4px}
 .private-product-check{display:flex;gap:10px;align-items:center;margin:14px 0}
 .private-badge{display:inline-block;color:#ffcf40;background:#3e3215;border-radius:5px;padding:3px 8px;font-size:.8rem;margin-bottom:8px}
+    #orderEditDialog { width:min(1050px,96vw); max-height:90vh; overflow:auto; color:#fff; background:#181818; border:1px solid #454545; border-radius:15px; padding:22px; }
+    #orderEditDialog::backdrop { background:rgba(0,0,0,.78); }
+    #orderEditDialog h2 { margin:0; color:#f1c232; }
+    #orderEditDialog .oe-header,#orderEditDialog .oe-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+    #orderEditDialog .oe-help { color:#bcbcbc; font-size:13px; line-height:1.5; margin:6px 0 12px; }
+    #orderEditDialog .oe-panel { border:1px solid #3c3c3c; border-radius:10px; padding:14px; margin:14px 0; }
+    #orderEditDialog .oe-panel h3 { margin:0 0 12px; }
+    #orderEditDialog .oe-scroll { overflow-x:auto; }
+    #orderEditDialog table { width:100%; min-width:640px; border-collapse:collapse; }
+    #orderEditDialog th,#orderEditDialog td { text-align:left; border-bottom:1px solid #353535; padding:10px 8px; vertical-align:middle; }
+    #orderEditDialog th { color:#bbb; font-size:12px; text-transform:uppercase; }
+    #orderEditDialog td:first-child { min-width:190px; overflow-wrap:anywhere; }
+    #orderEditDialog input,#orderEditDialog select,#orderEditDialog textarea { width:100%; margin:4px 0 0; padding:10px; }
+    #orderEditDialog td input { min-width:90px; }
+    #orderEditDialog .oe-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; align-items:end; }
+    #orderEditDialog label { display:block; font-size:13px; color:#ddd; }
+    #orderEditDialog .oe-actions button,#orderEditDialog .oe-row-actions button,#orderEditDialog .oe-grid button,#orderEditDialog .oe-header button { width:auto; margin:0; padding:10px 14px; }
+    #orderEditDialog .oe-row-actions { display:flex; gap:6px; }
+    #orderEditDialog .oe-row-actions button { white-space:nowrap; background:#333; color:#eee; border:1px solid #555; font-size:12px; }
+    #orderEditDialog .oe-row-actions button.oe-remove { color:#ffd1d1; }
+    #orderEditDialog .oe-free { color:#a6e4ad; display:block; font-size:12px; margin-top:4px; }
+    #orderEditDialog .oe-totals { display:grid; gap:8px; margin-top:14px; }
+    #orderEditDialog .oe-totals>div { display:flex; justify-content:space-between; gap:12px; }
+    #orderEditDialog .oe-net { padding-top:10px; border-top:1px solid #555; font-size:20px; font-weight:bold; color:#f1c232; }
+    #orderEditDialog .oe-warning { border:1px solid #8b7028; background:#332b15; color:#ffe28a; padding:12px; border-radius:7px; margin:12px 0; }
+    #orderEditDialog .oe-warning input[type=checkbox] { width:auto; margin-right:6px; }
+    #orderEditDialog [hidden] { display:none !important; }
+    #orderEditFeedback { color:#f1c232; min-height:20px; overflow-wrap:anywhere; }
+    .order-download-actions .order-edit-button { width:auto; margin:0; padding:10px 15px; color:#fff; border:1px solid #777; background:#333; border-radius:7px; font-weight:700; }
+    .order-adjusted-summary { text-align:right; line-height:1.6; color:#ccc; margin:12px 0 0; }
+    .order-adjusted-summary strong { color:#f1c232; }
+    @media(max-width:600px) { #orderEditDialog { padding:14px; } #orderEditDialog .oe-grid { grid-template-columns:1fr; } #orderEditDialog .oe-actions button { flex:1; } }
 </style>
 </head>
 
@@ -973,6 +1005,45 @@
       </section>
     </div>
   </main>
+    <dialog id="orderEditDialog" aria-labelledby="orderEditTitle">
+      <div class="oe-header"><h2 id="orderEditTitle">Edit order</h2><button type="button" id="orderEditClose" onclick="closeOrderEdit()">Close</button></div>
+      <p id="orderEditCustomer" class="oe-help"></p>
+      <p id="orderEditFeedback" role="status" aria-live="polite"></p>
+      <div id="orderEditBody" hidden>
+        <section class="oe-panel">
+          <h3>Order items</h3>
+          <p class="oe-help">Change quantities and selling prices, remove lines or add free boxes. Free items still count as inventory and purchase cost.</p>
+          <div class="oe-scroll"><table><thead><tr><th>Product</th><th>Boxes</th><th>Unit price ($)</th><th>Line total</th><th>Actions</th></tr></thead><tbody id="orderEditRows"></tbody></table></div>
+          <div class="oe-grid" style="margin-top:14px">
+            <label>Category<select id="orderEditCategory" onchange="renderEditCatalog()"></select></label>
+            <label>Find product<input id="orderEditSearch" type="search" placeholder="Search product" oninput="renderEditCatalog()"></label>
+            <label>Product<select id="orderEditProduct"></select></label>
+            <button type="button" onclick="addEditProduct(false)">Add product</button>
+            <button type="button" onclick="addEditProduct(true)">Add free box</button>
+          </div>
+        </section>
+        <section class="oe-panel">
+          <h3>Order discount</h3>
+          <div class="oe-grid">
+            <label>Discount type<select id="orderEditDiscountMode" onchange="changeEditDiscount()"><option value="none">No discount</option><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount ($)</option></select></label>
+            <label>Discount value<input id="orderEditDiscountValue" type="number" min="0" step="0.01" inputmode="decimal" oninput="updateEditTotals()"></label>
+          </div>
+          <div class="oe-totals">
+            <div><span>Subtotal</span><strong id="orderEditSubtotal">—</strong></div>
+            <div><span>Discount</span><strong id="orderEditDiscount">—</strong></div>
+            <div><span>Previous total</span><strong id="orderEditOldTotal">—</strong></div>
+            <div class="oe-net"><span>New total</span><strong id="orderEditNewTotal">—</strong></div>
+          </div>
+        </section>
+        <div id="orderEditDelivered" class="oe-warning" hidden>Already delivered: changes to quantities adjust only the actual stock difference.</div>
+        <div id="orderEditPaid" class="oe-warning" hidden>
+          <label><input type="checkbox" id="orderEditReconcile" onchange="updateEditTotals()"> The paid amount has changed. Mark payment as not recorded until I reconcile and record the actual payment.</label>
+        </div>
+        <label>Reason for edit<textarea id="orderEditReason" maxlength="500" rows="2" placeholder="e.g. Buy 5 get 1 free, or 5% customer discount" oninput="updateEditTotals()"></textarea></label>
+        <div class="oe-actions" style="margin-top:14px"><button type="button" onclick="closeOrderEdit()">Cancel</button><button type="button" id="orderEditSave" class="primary" onclick="saveOrderEdit()" disabled>Save changes</button></div>
+      </div>
+    </dialog>
+
 
   <script>
     const SUPABASE_URL =
@@ -1003,7 +1074,7 @@
     };
     function invalidateProfit(){profitSnapshot=null;profitFetch=null;profitRequest++;pendingReads.clear();}
     function resetSmoothState(){
-      adminEpoch++;activeAdminSection=null;productRequest++;pendingReads.clear();resetRestrictedPanel();
+      adminEpoch++;activeAdminSection=null;productRequest++;pendingReads.clear();resetRestrictedPanel();closeOrderEdit(true);
       for(const timer of searchTimers.values())clearTimeout(timer);
       searchTimers.clear();orderWrites=0;profitSnapshot=null;profitFetch=null;
       catalogQuantityDrafts.clear();catalogRenderKey='';catalogLimit=48;
@@ -1137,7 +1208,7 @@
       return status==='Unrecorded'?'Not recorded':status==='Credit'?'Credit / unpaid':'Paid';
     }
     async function fetchAllOrders(){
-      const rows=await readPages('orders','id,user_id,total,status,created_at,company_name,customer_name,phone,order_email,address_line1,address_line2,city,state,zip_code,product_summary','id');
+      const rows=await readPages('orders','id,user_id,total,status,created_at,company_name,customer_name,phone,order_email,address_line1,address_line2,city,state,zip_code,product_summary,edit_revision,discount_mode,discount_value,discount_amount','id');
       return rows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))||String(b.id).localeCompare(String(a.id)));
     }
     async function fetchAllOrderItems(orderIds){
@@ -1209,14 +1280,16 @@
       const panel=button.closest('.order-payment-panel'),feedback=panel.querySelector('.payment-feedback');
       const status=panel.querySelector('.payment-choice').value;
       const date=panel.querySelector('.payment-date').value;
-      if(button.disabled||!['Credit','Paid','Unrecorded'].includes(status))return;
+      if(button.disabled||orderWrites||!['Credit','Paid','Unrecorded'].includes(status))return;
+      const displayed=printableOrders.get(panel.dataset.orderId)?.order;
+      if(!displayed){feedback.textContent='Refresh orders first.';return;}
       if(status==='Paid'&&(!date||date>nyDate(new Date()))){feedback.textContent='Enter the actual date the full payment was received.';return;}
       if(panel.dataset.currentPayment==='Paid'&&status!=='Paid'&&!confirm('Change this paid order to '+paymentLabel(status)+'? This will remove it from collected sales.'))return;
       if(status==='Paid'&&panel.dataset.currentPayment!=='Paid'&&!confirm('Confirm that the full order amount has been received.'))return;
       const epoch=beginOrderWrite();
       button.disabled=true;feedback.textContent='Saving payment...';
       try{
-        const {data,error}=await supabaseClient.rpc('gans_set_order_payment',{target_order_id:panel.dataset.orderId,new_status:status,payment_date:status==='Paid'?date:null});
+        const {data,error}=await supabaseClient.rpc('gans_set_order_payment_checked',{target_order_id:panel.dataset.orderId,new_status:status,payment_date:status==='Paid'?date:null,expected_revision:Number(displayed.edit_revision||0),expected_total:Number(displayed.total)});
         if(error)throw error;
         if(epoch!==adminEpoch)return;
         const entry=printableOrders.get(panel.dataset.orderId);
@@ -1351,14 +1424,18 @@
           const rowHeight=count*15+14;
           if(offset===0){
             txt(quantity,375,y+7,11,false,'#15231b','right');
-            txt(formatMoney(price),462,y+7,11,false,'#15231b','right');
+            txt(price===0?'FREE':formatMoney(price),462,y+7,11,false,'#15231b','right');
             txt(formatMoney(quantity*price),RIGHT-8,y+7,11,false,'#15231b','right');
           }
           for(let i=0;i<count;i++)txt(lines[offset+i],M+8,y+7+i*15);
           y+=rowHeight;rule(y);offset+=count;
         }
       }
-      y+=15;ensure(95);
+      y+=15;ensure(Number(order.discount_amount||0)>0?135:95);
+      if(Number(order.discount_amount||0)>0){
+        txt('Subtotal',322,y,11,false,'#15231b');txt(formatMoney(items.reduce((sum,i)=>sum+Number(i.quantity||0)*Number(i.unit_price||0),0)),RIGHT-12,y,11,false,'#15231b','right');y+=18;
+        txt('Discount',322,y,11,false,'#15231b');txt('-'+formatMoney(order.discount_amount),RIGHT-12,y,11,false,'#15231b','right');y+=23;
+      }
       ctx.fillStyle='#e9f1ec';ctx.fillRect(310,y,RIGHT-310,41);
       txt('ORDER TOTAL (USD)',322,y+15,10,true,'#214936');
       txt(formatMoney(order.total),RIGHT-12,y+10,18,true,'#214936','right');
@@ -1510,7 +1587,7 @@
                         <td>${quantity}</td>
 
                         <td>
-                          ${formatMoney(unitPrice)}
+                          ${unitPrice===0?'FREE · $0.00':formatMoney(unitPrice)}
                         </td>
 
                         <td>
@@ -1596,6 +1673,7 @@
 
                 <div class="order-download-actions">
                   <button type="button" class="order-pdf-button" data-order-id="${escapeHtml(order.id)}" onclick="downloadOrderPdf(this)">Download order PDF</button>
+                  <button type="button" class="order-edit-button" data-order-id="${escapeHtml(order.id)}" onclick="openOrderEdit(this)">Edit order</button>
                   <span class="order-download-feedback" role="status" aria-live="polite"></span>
                 </div>
                 ${renderPaymentEditor(order,payments.get(String(order.id)))}
@@ -1663,6 +1741,7 @@
                     ${itemsHtml}
                   </tbody>
                 </table>
+                ${orderAdjustmentSummary(order,items)}
               </article>
             `;
           })
@@ -1689,7 +1768,7 @@
       const popup=editor.querySelector('details');
       const feedback=editor.querySelector('.status-feedback');
       const status=button.dataset.status;
-      if(!['Pending','Shipped','Delivered'].includes(status)||editor.dataset.saving)return;
+      if(!['Pending','Shipped','Delivered'].includes(status)||editor.dataset.saving||orderWrites)return;
       editor.dataset.saving='true';
       const epoch=beginOrderWrite();
       const buttons=editor.querySelectorAll('button');
@@ -2729,12 +2808,16 @@ async function placeOrder(){
     function buildProfitBreakdown(orders,items,costs){
       const selected=new Map(orders.map(o=>[String(o.id),o]));
       const cm=new Map(costs.filter(c=>c.purchase_price!=null&&Number.isFinite(Number(c.purchase_price))).map(c=>[String(c.order_item_id),Number(c.purchase_price)]));
+      const groupedItems=new Map();
+      for(const i of items){const id=String(i.order_id);if(!selected.has(id))continue;const group=groupedItems.get(id)||[];group.push(i);groupedItems.set(id,group);}
+      const netByItem=new Map();
+      for(const [id,group] of groupedItems){const net=allocateOrderRevenue(group,selected.get(id).discount_amount);group.forEach((i,index)=>netByItem.set(String(i.id),net[index]));}
       let revenue=0,cost=0,knownRevenue=0,missing=0;
       const groups=new Map(),byOrder=new Map();
       for(const i of items){
         const orderId=String(i.order_id);
         if(!selected.has(orderId))continue;
-        const q=Number(i.quantity),r=q*Number(i.unit_price);
+        const q=Number(i.quantity),r=netByItem.get(String(i.id));
         const known=cm.has(String(i.id))&&i.unit_price!=null&&i.quantity!=null&&Number.isFinite(r);
         const c=known?q*cm.get(String(i.id)):0;
         revenue+=r;
@@ -3095,6 +3178,169 @@ async function restrictedAccessFor(login,business=null){
 function eligibleOrderProducts(){return orderProducts.filter(p=>!p.restricted||(orderPriceReady&&orderRestrictedAllowed));}
 el('restrictedGrantForm').addEventListener('submit',saveRestrictedGrant);
 
+    // Order revision editor. All writes are validated and committed atomically by Supabase.
+    let orderEditDraft=null, orderEditGeneration=0, orderEditBusy=false;
+    function editCents(value){
+      const v=String(value??'').trim();
+      if(!/^\d+(\.\d{1,2})?$/.test(v))return null;
+      const [d,c='']=v.split('.');
+      const n=Number(d)*100+Number(c.padEnd(2,'0'));
+      return Number.isSafeInteger(n)&&n>=0&&n<=9999999999?n:null;
+    }
+    function calculateEditTotals(lines,mode,value){
+      let subtotal=0;
+      if(!lines.length||lines.length>1000)return null;
+      for(const line of lines){
+        const q=Number(line.quantity),p=editCents(line.unit_price);
+        if(!/^\d+$/.test(String(line.quantity))||!Number.isInteger(q)||q<1||q>2147483647||p===null)return null;
+        const sum=q*p;
+        if(!Number.isSafeInteger(sum)||sum+subtotal>9999999999)return null;
+        subtotal+=sum;
+      }
+      const v=mode==='none'?0:editCents(value);
+      if(v===null||!['none','fixed','percent'].includes(mode)||(mode==='percent'&&v>10000))return null;
+      const discount=mode==='percent'?Number((BigInt(subtotal)*BigInt(v)+5000n)/10000n):v;
+      if(discount>subtotal)return null;
+      return {subtotal,discount,total:subtotal-discount};
+    }
+    function closeOrderEdit(force=false){
+      if(orderEditBusy&&!force)return;
+      orderEditGeneration++;orderEditDraft=null;orderEditBusy=false;
+      const dialog=el('orderEditDialog');if(dialog.open)dialog.close();
+      el('orderEditBody').hidden=true;
+      el('orderEditRows').replaceChildren();el('orderEditProduct').replaceChildren();
+      el('orderEditCustomer').textContent='';el('orderEditFeedback').textContent='';
+    }
+    async function openOrderEdit(button){
+      if(orderEditBusy||orderWrites)return;
+      const req=++orderEditGeneration,epoch=adminEpoch,id=button.dataset.orderId;
+      const dialog=el('orderEditDialog');
+      orderEditDraft=null;el('orderEditBody').hidden=true;el('orderEditFeedback').textContent='Loading current order…';
+      el('orderEditCustomer').textContent='';if(!dialog.open)dialog.showModal();
+      try{
+        const {data,error}=await supabaseClient.rpc('gans_open_order_edit',{target_order:id});
+        if(error)throw error;
+        if(req!==orderEditGeneration||epoch!==adminEpoch)return;
+        if(!data||!Array.isArray(data.items)||!Array.isArray(data.catalog))throw Error('Invalid order response.');
+        orderEditDraft={snapshot:data,lines:data.items.map(i=>({...i,quantity:String(i.quantity),unit_price:Number(i.unit_price).toFixed(2)})),catalog:data.catalog};
+        el('orderEditTitle').textContent='Edit order #'+String(id).slice(0,8).toUpperCase();
+        el('orderEditCustomer').textContent=[data.company_name,data.order_email,data.status].filter(Boolean).join(' · ');
+        el('orderEditDiscountMode').value=data.discount_mode||'none';
+        el('orderEditDiscountValue').value=Number(data.discount_value||0).toFixed(2);
+        el('orderEditOldTotal').textContent=formatMoney(data.total);
+        el('orderEditDelivered').hidden=!data.stock_deducted;
+        el('orderEditReason').value='';el('orderEditReconcile').checked=false;
+        el('orderEditSearch').value='';
+        const categories=[...new Set(data.catalog.map(p=>String(p.category||'Uncategorized')))].sort((a,b)=>a.localeCompare(b));
+        el('orderEditCategory').innerHTML='<option value="">All categories</option>'+categories.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(c)+'</option>').join('');
+        renderEditCatalog();renderEditRows();changeEditDiscount();
+        el('orderEditBody').hidden=false;
+        el('orderEditFeedback').textContent=data.items.length?'':'This older order has no item details. Add products before saving.';
+      }catch(error){if(req===orderEditGeneration&&epoch===adminEpoch)el('orderEditFeedback').textContent='Unable to open order: '+error.message;}
+    }
+    function renderEditCatalog(){
+      if(!orderEditDraft)return;
+      const category=el('orderEditCategory').value,q=el('orderEditSearch').value.trim().toLowerCase(),select=el('orderEditProduct'),previous=select.value;
+      const matches=orderEditDraft.catalog.filter(p=>(!category||String(p.category||'Uncategorized')===category)&&String(p.name).toLowerCase().includes(q));
+      select.innerHTML='<option value="">Select product ('+matches.length+')</option>'+matches.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+' — '+formatMoney(p.price)+(p.special?' (special)':'')+'</option>').join('');
+      if(matches.some(p=>String(p.id)===previous))select.value=previous;
+    }
+    function renderEditRows(){
+      if(!orderEditDraft)return;
+      const root=el('orderEditRows');
+      root.innerHTML=orderEditDraft.lines.map((x,i)=>`<tr>
+        <td>${escapeHtml(x.product_name)}<span class="oe-free" id="oeFree${i}" ${editCents(x.unit_price)===0?'':'hidden'}>FREE</span></td>
+        <td><input aria-label="Boxes for ${escapeHtml(x.product_name)}" type="number" min="1" max="2147483647" step="1" inputmode="numeric" value="${escapeHtml(x.quantity)}" oninput="changeEditLine(${i},'quantity',this.value)"></td>
+        <td><input aria-label="Unit price for ${escapeHtml(x.product_name)}" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" value="${escapeHtml(x.unit_price)}" oninput="changeEditLine(${i},'unit_price',this.value)"></td>
+        <td id="oeLineTotal${i}">—</td>
+        <td><div class="oe-row-actions"><button type="button" onclick="addFreeEditLine(${i})" ${x.product_id==null?'disabled':''}>+ Free box</button><button type="button" class="oe-remove" onclick="removeEditLine(${i})">Remove</button></div></td>
+      </tr>`).join('')||'<tr><td colspan="5">No items. Add a product below.</td></tr>';
+      updateEditTotals();
+    }
+    function changeEditLine(i,field,value){
+      const line=orderEditDraft?.lines[i];if(!line||orderEditBusy)return;
+      line[field]=value;updateEditTotals();
+    }
+    function addEditProduct(free){
+      const p=orderEditDraft?.catalog.find(p=>String(p.id)===el('orderEditProduct').value);
+      if(!p||orderEditBusy)return;
+      orderEditDraft.lines.push({id:null,product_id:String(p.id),product_name:p.name,quantity:'1',unit_price:free?'0.00':Number(p.price).toFixed(2)});
+      renderEditRows();
+    }
+    function addFreeEditLine(i){
+      const x=orderEditDraft?.lines[i];if(!x||orderEditBusy||x.product_id==null)return;
+      // New free box: server checks product eligibility, stock and purchase cost.
+      orderEditDraft.lines.push({id:null,product_id:String(x.product_id),product_name:x.product_name,quantity:'1',unit_price:'0.00'});
+      renderEditRows();
+    }
+    function removeEditLine(i){if(orderEditDraft&&!orderEditBusy){orderEditDraft.lines.splice(i,1);renderEditRows();}}
+    function changeEditDiscount(){
+      const mode=el('orderEditDiscountMode').value,field=el('orderEditDiscountValue');
+      field.disabled=mode==='none';field.max=mode==='percent'?'100':'99999999.99';
+      if(mode==='none')field.value='0';updateEditTotals();
+    }
+    function updateEditTotals(){
+      if(!orderEditDraft)return;
+      const {lines,snapshot}=orderEditDraft,mode=el('orderEditDiscountMode').value,value=el('orderEditDiscountValue').value;
+      for(let i=0;i<lines.length;i++){
+        const x=lines[i],price=editCents(x.unit_price),q=Number(x.quantity),v=price!==null&&Number.isInteger(q)&&q>0&&Number.isSafeInteger(q*price)?formatMoney(q*price/100):'—';
+        el('oeLineTotal'+i).textContent=v;el('oeFree'+i).hidden=price!==0;
+      }
+      const totals=calculateEditTotals(lines,mode,value);
+      for(const [id,v] of [['orderEditSubtotal',totals?.subtotal],['orderEditDiscount',totals?.discount],['orderEditNewTotal',totals?.total]])el(id).textContent=v==null?'—':(id==='orderEditDiscount'&&v>0?'-':'')+formatMoney(v/100);
+      const paidChanged=Boolean(totals&&paymentState(snapshot.payment)==='Paid'&&totals.total!==editCents(snapshot.total));
+      el('orderEditPaid').hidden=!paidChanged;
+      if(!paidChanged)el('orderEditReconcile').checked=false;
+      el('orderEditSave').disabled=orderEditBusy||!totals||!el('orderEditReason').value.trim()||(paidChanged&&!el('orderEditReconcile').checked);
+      return totals;
+    }
+    async function saveOrderEdit(){
+      if(!orderEditDraft||orderEditBusy||orderWrites)return;
+      const totals=updateEditTotals(),save=el('orderEditSave');if(!totals||save.disabled)return;
+      const {snapshot,lines}=orderEditDraft,req=orderEditGeneration;
+      if(!confirm('Save revised order total '+formatMoney(totals.total/100)+'?'))return;
+      const epoch=beginOrderWrite(),feedback=el('orderEditFeedback');let released=false;
+      const controls=[...el('orderEditDialog').querySelectorAll('input,select,textarea,button')].map(x=>[x,x.disabled]);
+      orderEditBusy=true;controls.forEach(([x])=>x.disabled=true);feedback.textContent='Saving changes…';
+      try{
+        const mode=el('orderEditDiscountMode').value;
+        const {data,error}=await supabaseClient.rpc('gans_save_order_edit',{
+          target_order:snapshot.id,expected_token:snapshot.token,
+          new_items:lines.map(x=>({id:x.id||null,product_id:x.product_id==null?null:String(x.product_id),quantity:Number(x.quantity),unit_price:(editCents(x.unit_price)/100).toFixed(2)})),
+          new_discount_mode:mode,new_discount_value:mode==='none'?0:Number(el('orderEditDiscountValue').value),
+          edit_reason:el('orderEditReason').value.trim(),acknowledge_payment_review:el('orderEditReconcile').checked
+        });
+        if(error)throw error;
+        if(req!==orderEditGeneration||epoch!==adminEpoch)return;
+        closeOrderEdit(true);invalidateProfit();productRequest++;catalogRequest++;
+        // Reload the saved order, items and payment together before PDF/report use.
+        finishOrderWrite(epoch);released=true;
+        printableOrders.clear();el('orders').replaceChildren();
+        await loadOrders();
+        if(epoch===adminEpoch&&printableOrders.has(String(snapshot.id)))el('orderCount').textContent=data?.payment_review?'Order saved. Reconcile payment before marking Paid.':'Order updated successfully.';
+      }catch(error){
+        if(req===orderEditGeneration&&epoch===adminEpoch)feedback.textContent='Could not save: '+error.message;
+      }finally{
+        if(!released)finishOrderWrite(epoch);
+        if(req===orderEditGeneration&&epoch===adminEpoch){orderEditBusy=false;controls.forEach(([x,disabled])=>x.disabled=disabled);updateEditTotals();}
+      }
+    }
+    function orderAdjustmentSummary(order,items){
+      const subtotal=items.reduce((s,i)=>s+Number(i.quantity||0)*Number(i.unit_price||0),0);
+      const discount=Number(order.discount_amount||0);
+      if(!discount)return '';
+      return `<div class="order-adjusted-summary">Subtotal: ${formatMoney(subtotal)}<br>Discount: −${formatMoney(discount)}<br><strong>Order total: ${formatMoney(order.total)}</strong></div>`;
+    }
+    // Allocate the order discount across product lines in exact cents for reports.
+    function allocateOrderRevenue(items,discount){
+      const cents=items.map(i=>Math.round(Number(i.unit_price||0)*100)*Number(i.quantity||0));
+      const sum=cents.reduce((a,b)=>a+b,0),d=Math.round(Number(discount||0)*100);
+      if(!d||!sum||!Number.isSafeInteger(sum)||d<0||d>sum)return cents.map(c=>c/100);
+      let running=0n,previous=0n;
+      return cents.map(c=>{running+=BigInt(c);const cumulative=(running*BigInt(d)+BigInt(sum)/2n)/BigInt(sum);const net=c-Number(cumulative-previous);previous=cumulative;return net/100;});
+    }
+
+    el('orderEditDialog').addEventListener('cancel',e=>{e.preventDefault();closeOrderEdit();});
     checkLogin();
 
 document.getElementById('createLoginForm').addEventListener('submit', async function(e) {
