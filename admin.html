@@ -698,10 +698,22 @@
         <div class="card">
           <div class="smooth-heading"><h2>Customer access</h2><button class="secondary-btn" type="button" onclick="loadRestrictedPanel()">Refresh</button></div>
           <p>Approve individual accounts, not an entire shop group. Approvals expire or become invalid if the linked business delivery address changes.</p>
-          <input id="restrictedCustomerSearch" type="search" placeholder="Search state, city, ZIP, business, name or email" oninput="renderRestrictedCustomers()">
+          <div class="geo-lookup">
+            <div class="geo-toolbar"><p class="geo-instruction">Choose a state, then a city and ZIP code to find approved customers.</p><button id="restrictedGeoClear" class="secondary-btn" type="button" onclick="clearRestrictedGeo()" disabled>Clear filters</button></div>
+            <div class="geo-grid">
+              <div class="field"><label for="restrictedGeoState">State</label><select id="restrictedGeoState" onchange="geoChanged('restricted','state')" disabled><option value="">Select state</option></select></div>
+              <div class="field"><label for="restrictedGeoCity">City</label><select id="restrictedGeoCity" onchange="geoChanged('restricted','city')" disabled><option value="">Select state first</option></select></div>
+              <div class="field"><label for="restrictedGeoZIP">ZIP code</label><select id="restrictedGeoZIP" onchange="geoChanged('restricted','zip')" disabled><option value="">Select city first</option></select></div>
+            </div>
+            <div class="geo-path" id="restrictedGeoPath" aria-live="polite">Select a state to start.</div>
+            <div id="restrictedGeoCustomerPanel" hidden>
+              <div class="geo-customer-title"><h3>Approved customers in selected ZIP code</h3><p id="restrictedCustomerCount" class="field-note customer-match-count" aria-live="polite"></p></div>
+              <div class="field customer-lookup"><label for="restrictedCustomerSearch">Search customer name, business or email</label><input id="restrictedCustomerSearch" type="search" placeholder="Search customer name or email" oninput="renderRestrictedCustomers()" disabled></div>
+              <div class="geo-results" id="restrictedGeoResults" role="group" aria-label="Choose customer"></div>
+            </div>
+            <select id="restrictedCustomer" hidden aria-hidden="true" tabindex="-1" disabled></select>
+          </div>
           <form id="restrictedGrantForm">
-            <label for="restrictedBusiness">Approved customer login and business</label>
-            <select id="restrictedBusiness" required onchange="showRestrictedBusiness()"><option value="">Choose customer business / login</option></select>
             <pre id="restrictedBusinessDetail" class="restricted-address"></pre>
             <label for="restrictedExpiry">Access expires on</label>
             <input id="restrictedExpiry" type="date" required>
@@ -709,7 +721,7 @@
             <button id="restrictedSave" class="primary" type="submit" disabled>Grant / renew access</button>
           </form>
           <p id="restrictedGrantMessage" role="status" class="form-feedback"></p>
-          <h3>Saved customer approvals</h3>
+          <div class="geo-customer-title"><h3>Saved customer approvals</h3><p id="restrictedSavedCount" class="field-note customer-match-count" aria-live="polite"></p></div>
           <div id="restrictedCustomers"></div>
         </div>
       </section>
@@ -2428,6 +2440,7 @@ function geoSelectCustomer(prefix,id){
   if(prefix==='order'&&id!==sel.value&&cart.length&&!confirm('Changing customer will clear the current cart. Continue?'))return;
   sel.value=id;
   if(prefix==='special'){filterSpecialCustomers(id);loadSpecialPrices();}
+  else if(prefix==='restricted'){renderRestrictedCustomers(id);}
   else {filterOrderCustomers(id);showDelivery();}
 }
 function geoChanged(prefix,level){
@@ -2440,6 +2453,7 @@ function geoChanged(prefix,level){
   el(prefix+'Customer').value='';
   el(prefix+'CustomerSearch').value='';
   if(prefix==='special'){filterSpecialCustomers('');loadSpecialPrices();}
+  else if(prefix==='restricted'){renderRestrictedCustomers('');}
   else {filterOrderCustomers('');showDelivery();}
 }
 function renderGeoCustomerChoices(prefix,choices,preferred){
@@ -2447,7 +2461,8 @@ function renderGeoCustomerChoices(prefix,choices,preferred){
   const sel=el(prefix+'Customer'),search=el(prefix+'CustomerSearch'),results=el(prefix+'GeoResults');
   const panel=el(prefix+'GeoCustomerPanel'),count=el(prefix+'CustomerCount'),path=el(prefix+'GeoPath');
   const preferredChoice=choices.find(c=>c.id===String(preferred??''));
-  const locked=prefix==='order'&&(!customersReady||submittingOrder);
+  const locked=(prefix==='order'&&(!customersReady||submittingOrder))
+    ||(prefix==='restricted'&&(!restrictedPanelReady||restrictedGrantBusy));
   const stateValue=geoFill(state,geoOptions(choices,'stateKey',c=>c.state,'State not saved'),preferredChoice?.stateKey||state.value,'Select state',locked);
   const inState=choices.filter(c=>c.stateKey===stateValue);
   const cityValue=geoFill(city,geoOptions(inState,'cityKey',c=>c.city,'City not saved'),preferredChoice?.cityKey||city.value,stateValue?'Select city':'Select state first',locked||!stateValue);
@@ -2885,6 +2900,7 @@ function renderSpecialPrices(){
 // Private product catalogue administration.
 let restrictedPanelRequest=0,restrictedBusinesses=[],restrictedAccounts=[],restrictedGrants=[];
 let restrictedProductRows=[],orderRestrictedAllowed=false,specialRestrictedAllowed=false;
+let restrictedPanelReady=false,restrictedGrantBusy=false,restrictedSelectedBusiness='';
 const adminPrivatePhotos=new Map();
 function releaseAdminPrivatePhotos(){
   for(const url of adminPrivatePhotos.values())if(typeof url==='string')URL.revokeObjectURL(url);
@@ -2916,6 +2932,11 @@ async function hydrateAdminPrivatePhotos(rows){
 function resetRestrictedPanel(){
   restrictedPanelRequest++;restrictedBusinesses=[];restrictedAccounts=[];restrictedGrants=[];restrictedProductRows=[];
   orderRestrictedAllowed=specialRestrictedAllowed=false;
+  restrictedPanelReady=restrictedGrantBusy=false;restrictedSelectedBusiness='';
+  resetGeoLookup('restricted');
+  el('restrictedGeoClear').disabled=true;
+  el('restrictedSavedCount').textContent='';
+  showRestrictedBusiness(true);
   releaseAdminPrivatePhotos();
   for(const id of ['restrictedProducts','restrictedCustomers','restrictedGrantMessage','restrictedProductMessage'])el(id)?.replaceChildren();
 }
@@ -2943,56 +2964,90 @@ function renderRestrictedProducts(){
   }
 }
 function grantBusiness(){
-  return restrictedBusinesses.find(c=>String(c.id)===el('restrictedBusiness').value);
+  const id=el('restrictedCustomer').value;
+  const c=restrictedBusinesses.find(c=>String(c.id)===id);
+  return c&&restrictedAccounts.some(a=>String(a.user_id)===String(c.login_user_id)&&a.status==='approved')?c:undefined;
 }
-function renderRestrictedCustomers(){
+function restrictedChoices(){
+  const accounts=new Map(restrictedAccounts.map(a=>[String(a.user_id),a]));
+  return restrictedBusinesses.flatMap(c=>{
+    const a=accounts.get(String(c.login_user_id));
+    return a?.status==='approved'?[customerChoice(c,a,c.id)]:[];
+  });
+}
+function clearRestrictedGeo(){
+  if(!restrictedPanelReady||restrictedGrantBusy)return;
+  resetGeoLookup('restricted');
+  renderRestrictedCustomers('');
+}
+function renderRestrictedCustomers(preferred=el('restrictedCustomer').value){
+  if(!restrictedPanelReady)return;
+  renderGeoCustomerChoices('restricted',restrictedChoices(),preferred);
+  el('restrictedGeoClear').disabled=restrictedGrantBusy;
+  showRestrictedBusiness();
+  renderRestrictedSavedApprovals();
+}
+function renderRestrictedSavedApprovals(){
   const root=el('restrictedCustomers');root.replaceChildren();
-  const q=el('restrictedCustomerSearch').value.trim().toLowerCase();
-  const picker=el('restrictedBusiness'),selected=picker.value;picker.replaceChildren(new Option('Choose customer business / login',''));
-  const options=restrictedBusinesses.filter(c=>{
-    const a=restrictedAccounts.find(a=>a.user_id===c.login_user_id);
-    return a?.status==='approved'&&[c.company_name,c.customer_name,a.email,c.state,c.city,c.zip_code].join(' ').toLowerCase().includes(q);
-  }).sort((a,b)=>[a.state,a.city,a.zip_code,a.company_name].join(' ').localeCompare([b.state,b.city,b.zip_code,b.company_name].join(' ')));
-  for(const c of options){
-    const a=restrictedAccounts.find(x=>x.user_id===c.login_user_id);
-    picker.add(new Option([c.state,c.city,c.zip_code,c.company_name,c.customer_name,a.email].filter(Boolean).join(' — '),c.id));
-  }
-  if(options.some(c=>String(c.id)===selected))picker.value=selected;
-  for(const g of restrictedGrants){
-    const c=restrictedBusinesses.find(c=>c.id===g.business_customer_id);
-    const a=restrictedAccounts.find(a=>a.user_id===g.user_id);
-    if(q&&![a?.email,c?.company_name,c?.customer_name,c?.state,c?.city,c?.zip_code].join(' ').toLowerCase().includes(q))continue;
+  const state=el('restrictedGeoState').value,city=el('restrictedGeoCity').value,zip=el('restrictedGeoZIP').value;
+  const terms=customerText(el('restrictedCustomerSearch').value).toLowerCase().split(/\s+/).filter(Boolean);
+  const businesses=new Map(restrictedBusinesses.map(c=>[String(c.id),c]));
+  const accounts=new Map(restrictedAccounts.map(a=>[String(a.user_id),a]));
+  const rows=restrictedGrants.map(g=>{
+    const c=businesses.get(String(g.business_customer_id)),a=accounts.get(String(g.user_id));
+    return {g,c,a,choice:customerChoice(c,a,g.user_id,true)};
+  }).filter(({choice})=>(!state||choice.stateKey===state)&&(!city||choice.cityKey===city)&&(!zip||choice.zipKey===zip)
+      &&terms.every(t=>choice.search.includes(t)))
+    .sort((x,y)=>Number(x.choice.stateKey===GEO_MISSING)-Number(y.choice.stateKey===GEO_MISSING)
+      ||customerNameCompare.compare(x.choice.state,y.choice.state)
+      ||Number(x.choice.cityKey===GEO_MISSING)-Number(y.choice.cityKey===GEO_MISSING)
+      ||customerNameCompare.compare(x.choice.city,y.choice.city)||compareCustomerChoices(x.choice,y.choice));
+  el('restrictedSavedCount').textContent=rows.length+' of '+restrictedGrants.length+' saved approval'+(restrictedGrants.length===1?'':'s');
+  for(const {g,c,a} of rows){
     const row=document.createElement('div');row.className='restricted-row';
     const info=document.createElement('div'),name=document.createElement('strong'),details=document.createElement('p');
     name.textContent=c?.company_name||a?.email||'Customer account';
-    details.textContent=[a?.email,[c?.city,c?.state,c?.zip_code].filter(Boolean).join(', '),'Review expiry: '+g.expires_on,a?.status==='approved'?'Saved approval (address and expiry checked by server)':'Login not approved'].filter(Boolean).join(' · ');
+    details.textContent=[c?.customer_name,a?.email,[c?.city,c?.state,c?.zip_code].filter(Boolean).join(', '),'Review expiry: '+g.expires_on,a?.status==='approved'?'Saved approval (address and expiry checked by server)':'Login not approved'].filter(Boolean).join(' · ');
     info.append(name,details);
-    const revoke=document.createElement('button');revoke.type='button';revoke.className='danger';revoke.textContent='Revoke access';
+    const revoke=document.createElement('button');revoke.type='button';revoke.className='danger';revoke.textContent='Revoke access';revoke.disabled=restrictedGrantBusy;
     revoke.onclick=async()=>{
-      if(!confirm('Remove restricted catalogue access from '+(a?.email||'this login')+'?'))return;
-      revoke.disabled=true;
+      if(!restrictedPanelReady||restrictedGrantBusy||!confirm('Remove restricted catalogue access from '+(a?.email||'this login')+'?'))return;
+      const epoch=adminEpoch;
+      restrictedGrantBusy=true;geoBusy('restricted');el('restrictedGeoClear').disabled=true;
+      showRestrictedBusiness();renderRestrictedSavedApprovals();
       try{
         const {error}=await supabaseClient.rpc('gans_set_restricted_access',{target_user:g.user_id,target_business:null,valid_until:null,verified:false});
         if(error)throw error;
+        if(epoch!==adminEpoch)return;
         pendingReads.clear();await loadRestrictedPanel();
-        el('restrictedGrantMessage').textContent='Access revoked.';
-      }catch(e){el('restrictedGrantMessage').textContent=e.message;revoke.disabled=false;}
+        if(epoch===adminEpoch&&restrictedPanelReady)el('restrictedGrantMessage').textContent='Access revoked.';
+      }catch(e){if(epoch===adminEpoch)el('restrictedGrantMessage').textContent=e.message;}
+      finally{if(epoch===adminEpoch){restrictedGrantBusy=false;renderRestrictedCustomers();}}
     };
     row.append(info,revoke);root.append(row);
   }
-  if(!root.children.length)root.textContent='No matching saved approvals.';
-  showRestrictedBusiness();
+  if(!rows.length)root.textContent='No matching saved approvals.';
 }
-function showRestrictedBusiness(){
-  const c=grantBusiness(),a=c&&restrictedAccounts.find(x=>x.user_id===c.login_user_id);
+function showRestrictedBusiness(force=false){
+  const c=grantBusiness(),a=c&&restrictedAccounts.find(x=>String(x.user_id)===String(c.login_user_id));
+  const id=c?String(c.id):'';
   el('restrictedBusinessDetail').textContent=c?[a?.email,c.company_name,c.customer_name,[c.address_line1,c.address_line2,c.city,c.state,c.zip_code].filter(Boolean).join(', ')].filter(Boolean).join('\n'):'';
-  el('restrictedVerified').checked=false;
-  el('restrictedExpiry').value=restrictedGrants.find(g=>g.user_id===c?.login_user_id)?.expires_on||'';
+  if(force||id!==restrictedSelectedBusiness){
+    el('restrictedVerified').checked=false;
+    el('restrictedExpiry').value=c?(restrictedGrants.find(g=>String(g.user_id)===String(c.login_user_id)&&String(g.business_customer_id)===id)?.expires_on||''):'';
+    restrictedSelectedBusiness=id;
+  }
+  const locked=!restrictedPanelReady||restrictedGrantBusy||!c;
+  el('restrictedExpiry').disabled=locked;
+  el('restrictedVerified').disabled=locked;
+  el('restrictedSave').disabled=locked;
 }
 async function loadRestrictedPanel(){
   const req=++restrictedPanelRequest;
   const msg=el('restrictedGrantMessage');msg.textContent='Loading restricted catalogue…';
-  el('restrictedSave').disabled=true;
+  restrictedPanelReady=false;geoBusy('restricted');el('restrictedGeoClear').disabled=true;
+  showRestrictedBusiness(true);
+  el('restrictedCustomers').querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
     const [products,costs,accounts,businesses,grants]=await Promise.all([
       readPages('products','*','id'),readPages('gans_product_costs','product_id,purchase_price','product_id'),
@@ -3005,20 +3060,31 @@ async function loadRestrictedPanel(){
     await hydrateAdminPrivatePhotos(priv);
     if(req!==restrictedPanelRequest)return;
     restrictedProductRows=priv;restrictedAccounts=accounts;restrictedBusinesses=businesses;restrictedGrants=grants;
-    renderRestrictedProducts();renderRestrictedCustomers();msg.textContent='';el('restrictedSave').disabled=false;
-  }catch(e){if(req===restrictedPanelRequest)msg.textContent='Could not load restricted catalogue: '+e.message;}
+    restrictedPanelReady=true;renderRestrictedProducts();renderRestrictedCustomers();showRestrictedBusiness(true);msg.textContent='';
+  }catch(e){if(req===restrictedPanelRequest){
+    resetGeoLookup('restricted','Unable to load customer accounts. Click Refresh to retry.');
+    restrictedPanelReady=false;restrictedAccounts=[];restrictedBusinesses=[];restrictedGrants=[];
+    el('restrictedSavedCount').textContent='';el('restrictedCustomers').textContent='Unable to load saved approvals.';
+    showRestrictedBusiness(true);
+    msg.textContent='Could not load restricted catalogue: '+e.message;
+  }}
 }
 async function saveRestrictedGrant(event){
   event.preventDefault();
+  if(!restrictedPanelReady||restrictedGrantBusy)return;
   const c=grantBusiness(),until=el('restrictedExpiry').value,verified=el('restrictedVerified').checked;
   if(!c||!until||!verified)return;
-  const btn=el('restrictedSave');btn.disabled=true;
+  const epoch=adminEpoch;
+  restrictedGrantBusy=true;geoBusy('restricted');el('restrictedGeoClear').disabled=true;
+  showRestrictedBusiness();renderRestrictedSavedApprovals();
   try{
     const {error}=await supabaseClient.rpc('gans_set_restricted_access',{target_user:c.login_user_id,target_business:c.id,valid_until:until,verified});
     if(error)throw error;
+    if(epoch!==adminEpoch)return;
     pendingReads.clear();await loadRestrictedPanel();
-    el('restrictedGrantMessage').textContent='Restricted catalogue access saved for this login only.';
-  }catch(e){el('restrictedGrantMessage').textContent=e.message;}finally{btn.disabled=false;}
+    if(epoch===adminEpoch&&restrictedPanelReady)el('restrictedGrantMessage').textContent='Restricted catalogue access saved for this login only.';
+  }catch(e){if(epoch===adminEpoch)el('restrictedGrantMessage').textContent=e.message;}
+  finally{if(epoch===adminEpoch){restrictedGrantBusy=false;renderRestrictedCustomers();}}
 }
 async function restrictedAccessFor(login,business=null){
   if(!login)return false;
