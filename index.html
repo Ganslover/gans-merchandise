@@ -408,7 +408,7 @@ body:has(.modal.open){overflow:hidden}
 <p class="order-callout minimum-callout">Minimum wholesale order: $200 USD</p>
 <div class="hero-actions">
 <button class="btn btn-light" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">View Catalog</button>
-<a class="btn btn-light email-link" href="mailto:gansmerchandise2002@gmail.com?subject=Wholesale%20pricing%20enquiry" aria-label="Email Gans Merchandise for business pricing"><span>Email for Business Pricing</span></a>
+<a class="btn btn-light email-link" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=gansmerchandise2002%40gmail.com&amp;su=Wholesale%20pricing%20enquiry" data-email-subject="Wholesale pricing enquiry" target="_blank" rel="noopener noreferrer" aria-label="Email Gans Merchandise for business pricing"><span>Email for Business Pricing</span></a>
 </div>
 <div class="hero-trust" aria-label="Service highlights">
 <div><strong>NY registered LLC</strong><span>Document #7459882</span></div>
@@ -477,10 +477,62 @@ body:has(.modal.open){overflow:hidden}
 <div><h3>Personal order follow-up</h3><p>We receive your order request online, then email you within 24 hours to complete the order.</p></div>
 </div></section>
 </div>
-<footer><div class="foot"><div><strong>Gans Merchandise Enterprises, LLC</strong><p>Wholesale merchandise supplier</p><span class="footer-legal">New York registered LLC · Document #7459882</span></div><div><p><strong style="color:#fff">Contact us by email</strong><br><a href="mailto:gansmerchandise2002@gmail.com" style="color:#fff;overflow-wrap:anywhere">gansmerchandise2002@gmail.com</a></p></div></div></footer>
-<a class="email-float-button" href="mailto:gansmerchandise2002@gmail.com?subject=Wholesale%20enquiry" aria-label="Email Gans Merchandise">
+<footer><div class="foot"><div><strong>Gans Merchandise Enterprises, LLC</strong><p>Wholesale merchandise supplier</p><span class="footer-legal">New York registered LLC · Document #7459882</span></div><div><p><strong style="color:#fff">Contact us by email</strong><br><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=gansmerchandise2002%40gmail.com" data-email-subject="" target="_blank" rel="noopener noreferrer" style="color:#fff;overflow-wrap:anywhere">gansmerchandise2002@gmail.com</a></p></div></div></footer>
+<a class="email-float-button" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=gansmerchandise2002%40gmail.com&amp;su=Wholesale%20enquiry" data-email-subject="Wholesale enquiry" target="_blank" rel="noopener noreferrer" aria-label="Email Gans Merchandise">
 <span class="email-float-icon" aria-hidden="true">✉</span><span class="email-float-label">Email Us</span>
 </a>
+<script>
+const GANS_CONTACT_EMAIL="gansmerchandise2002@gmail.com";
+function usesMobileEmail(){
+ const ua=navigator.userAgent||"";
+ return navigator.userAgentData?.mobile===true||
+   /Android|iPhone|iPad|iPod|Windows Phone|Mobile/i.test(ua)||
+   (/Macintosh/i.test(ua)&&Number(navigator.maxTouchPoints)>1);
+}
+function contactEmailUrl(subject="",body="",mobile=usesMobileEmail()){
+ const fields=[];
+ if(mobile){
+   if(subject)fields.push("subject="+encodeURIComponent(subject));
+   if(body)fields.push("body="+encodeURIComponent(body));
+   return "mailto:"+GANS_CONTACT_EMAIL+(fields.length?"?"+fields.join("&"):"");
+ }
+ fields.push("view=cm","fs=1","to="+encodeURIComponent(GANS_CONTACT_EMAIL));
+ if(subject)fields.push("su="+encodeURIComponent(subject));
+ if(body)fields.push("body="+encodeURIComponent(body));
+ return "https://mail.google.com/mail/?"+fields.join("&");
+}
+function openContactEmail(subject="",body=""){
+ const mobile=usesMobileEmail();
+ const href=contactEmailUrl(subject,body,mobile);
+ if(mobile){
+   window.location.href=href;
+   return;
+ }
+ // A synchronous anchor click opens a new tab from the customer's button
+ // action, keeping their existing storefront tab and cart in place.
+ const link=document.createElement("a");
+ link.href=href;
+ link.target="_blank";
+ link.rel="noopener noreferrer";
+ link.style.display="none";
+ document.body.appendChild(link);
+ try{link.click();}finally{link.remove();}
+}
+function configureContactLinks(){
+ const mobile=usesMobileEmail();
+ for(const link of document.querySelectorAll("a[data-email-subject]")){
+   link.href=contactEmailUrl(link.dataset.emailSubject||"","",mobile);
+   if(mobile){
+     link.removeAttribute("target");
+     link.removeAttribute("rel");
+   }else{
+     link.target="_blank";
+     link.rel="noopener noreferrer";
+   }
+ }
+}
+configureContactLinks();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 let products=[];
@@ -648,7 +700,7 @@ function contact(n){
    "",
    "Please send me your best wholesale price and any available bulk discounts. Thank you."
  ].join("\n");
- window.location.href="mailto:gansmerchandise2002@gmail.com?subject="+encodeURIComponent("Product enquiry: "+(product.name||n||"Wholesale product"))+"&body="+encodeURIComponent(message);
+ openContactEmail("Product enquiry: "+(product.name||n||"Wholesale product"),message);
 }
 function openProduct(i){
  const p=products[i];
@@ -998,9 +1050,9 @@ let accountSession=null;
 let pricingLoadPending=false,accessCheckPending=false,signInPending=false,signOutPending=false;
 
 function requestAccount(){
-  const subject=encodeURIComponent("Request a GANS wholesale account");
-  const body=encodeURIComponent("Hello Gans Merchandise,\n\nI would like to request a wholesale account.\n\nBusiness name:\nContact name:\nBusiness address:\nPhone:\nEmail:\n\nThank you.");
-  window.location.href="mailto:gansmerchandise2002@gmail.com?subject="+subject+"&body="+body;
+  const subject="Request a GANS wholesale account";
+  const body="Hello Gans Merchandise,\n\nI would like to request a wholesale account.\n\nBusiness name:\nContact name:\nBusiness address:\nPhone:\nEmail:\n\nThank you.";
+  openContactEmail(subject,body);
 }
 function openAuth(){
   document.getElementById("authMessage").textContent=accountSession&&!pricingReady
@@ -1066,7 +1118,7 @@ async function signOut(){
   finally{signOutPending=false;}
 }
 function emailCompany(){
-  window.location.href="mailto:gansmerchandise2002@gmail.com?subject="+encodeURIComponent("Wholesale enquiry");
+  openContactEmail("Wholesale enquiry");
 }
 function updateAccountUI(){
   const signedIn=Boolean(accountSession);
