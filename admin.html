@@ -589,6 +589,17 @@
     .smooth-status:empty{display:none}
     .catalog-more{grid-column:1/-1;width:100%;min-height:42px}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.restricted-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid #3a3a3a;flex-wrap:wrap}
+.restricted-row>div{flex:1;min-width:180px;overflow-wrap:anywhere}
+.restricted-row img{width:68px;height:68px;object-fit:contain;background:#fff;border-radius:8px}
+.restricted-row p{margin:6px 0;color:#bbb;font-size:.9rem}
+.restricted-row button{width:auto}
+.restricted-address{white-space:pre-wrap;font:inherit;color:#bbb}
+.restricted-verify{display:flex;gap:10px;align-items:flex-start;padding:12px;background:#252525;border-radius:8px;line-height:1.45}
+.restricted-verify input,.private-product-check input{width:auto;flex:none;margin-top:4px}
+.private-product-check{display:flex;gap:10px;align-items:center;margin:14px 0}
+.private-badge{display:inline-block;color:#ffcf40;background:#3e3215;border-radius:5px;padding:3px 8px;font-size:.8rem;margin-bottom:8px}
 </style>
 </head>
 
@@ -659,7 +670,7 @@
           >
             Products
           </button>
-        <button id="specialTab" class="dashboard-tab" onclick="showAdminSection('special')">Special Customer Pricing</button><button id="customersTab" class="dashboard-tab" onclick="showAdminSection('customers')">Manage Customers</button><button id="createTab" class="dashboard-tab" onclick="showAdminSection('create')">Create Order</button></div>
+        <button id="restrictedTab" class="dashboard-tab" type="button" onclick="showAdminSection('restricted')">Restricted Products</button><button id="specialTab" class="dashboard-tab" onclick="showAdminSection('special')">Special Customer Pricing</button><button id="customersTab" class="dashboard-tab" onclick="showAdminSection('customers')">Manage Customers</button><button id="createTab" class="dashboard-tab" onclick="showAdminSection('create')">Create Order</button></div>
       </section>
       <section id="profitSection" class="dashboard-section">
         <div class="card">
@@ -672,6 +683,34 @@
             <button type="button" class="primary" onclick="loadProfit(true)">Refresh</button>
           </div>
           <p id="profitRefreshStatus" class="smooth-status" role="status"></p><div id="profitResults" role="status"></div>
+        </div>
+      </section>
+      <section id="restrictedSection" class="dashboard-section">
+        <div class="card">
+          <div class="smooth-heading">
+            <h2>Restricted Products</h2>
+            <button type="button" class="primary" onclick="startRestrictedProduct()">Add restricted product</button>
+          </div>
+          <p>Only specifically approved customer logins can browse these items. Photos are stored privately.</p>
+          <input id="restrictedProductSearch" type="search" placeholder="Search restricted products" oninput="renderRestrictedProducts()">
+          <div id="restrictedProductMessage" role="status"></div><div id="restrictedProducts"></div>
+        </div>
+        <div class="card">
+          <div class="smooth-heading"><h2>Customer access</h2><button class="secondary-btn" type="button" onclick="loadRestrictedPanel()">Refresh</button></div>
+          <p>Approve individual accounts, not an entire shop group. Approvals expire or become invalid if the linked business delivery address changes.</p>
+          <input id="restrictedCustomerSearch" type="search" placeholder="Search state, city, ZIP, business, name or email" oninput="renderRestrictedCustomers()">
+          <form id="restrictedGrantForm">
+            <label for="restrictedBusiness">Approved customer login and business</label>
+            <select id="restrictedBusiness" required onchange="showRestrictedBusiness()"><option value="">Choose customer business / login</option></select>
+            <pre id="restrictedBusinessDetail" class="restricted-address"></pre>
+            <label for="restrictedExpiry">Access expires on</label>
+            <input id="restrictedExpiry" type="date" required>
+            <label class="restricted-verify"><input type="checkbox" id="restrictedVerified" required> I have verified identity and age, retailer authorization/licensing, product eligibility and the delivery address for applicable restrictions. This review is valid through the expiry date.</label>
+            <button id="restrictedSave" class="primary" type="submit" disabled>Grant / renew access</button>
+          </form>
+          <p id="restrictedGrantMessage" role="status" class="form-feedback"></p>
+          <h3>Saved customer approvals</h3>
+          <div id="restrictedCustomers"></div>
         </div>
       </section>
       <section id="specialSection" class="dashboard-section">
@@ -851,6 +890,8 @@
           <h2 id="productFormTitle">Add Product</h2>
 
           <input type="hidden" id="productId">
+          <label class="private-product-check"><input id="privateProduct" type="checkbox"> Restricted product (approved logins only)</label>
+          <small>Visibility is fixed when a product is created. Restricted photos are uploaded privately.</small>
 
           <label for="name">Product Name</label>
           <input
@@ -950,7 +991,7 @@
     };
     function invalidateProfit(){profitSnapshot=null;profitFetch=null;profitRequest++;pendingReads.clear();}
     function resetSmoothState(){
-      adminEpoch++;activeAdminSection=null;productRequest++;pendingReads.clear();
+      adminEpoch++;activeAdminSection=null;productRequest++;pendingReads.clear();resetRestrictedPanel();
       for(const timer of searchTimers.values())clearTimeout(timer);
       searchTimers.clear();orderWrites=0;profitSnapshot=null;profitFetch=null;
       catalogQuantityDrafts.clear();catalogRenderKey='';catalogLimit=48;
@@ -1063,7 +1104,7 @@
     function showAdminSection(section, preferredCustomer) {
       const changed=activeAdminSection!==section;
       activeAdminSection=section;
-      for(const name of ['orders','products','customers','create','profit','special']) {
+      for(const name of ['orders','products','customers','create','profit','special','restricted']) {
         document.getElementById(name+'Section').classList.toggle('active',name===section);
         document.getElementById(name+'Tab').classList.toggle('active',name===section);
       }
@@ -1074,6 +1115,7 @@
       if(section==='orders') loadOrders();
       if(section==='products') loadProducts();
       if(section==='special') loadSpecialCustomers(preferredCustomer);
+      if(section==='restricted') loadRestrictedPanel();
     }
     let orderRequest=0;
     function paymentState(payment){
@@ -1814,6 +1856,7 @@
         if(req!==productRequest)return;
         const costs=new Map(costRows.map(x=>[String(x.product_id),x.purchase_price]));
         data=rows.map(p=>({...p,purchase_price:costs.get(String(p.id))??null}));
+        await hydrateAdminPrivatePhotos(data);if(req!==productRequest)return;
       }catch(err){if(req!==productRequest)return;status.textContent='Cannot load products: '+err.message;if(!hadProducts)container.textContent=status.textContent;return;}
       const openCategories=new Set([...container.querySelectorAll('details[open]')].map(section=>section.dataset.category));
       const fragment=document.createDocumentFragment();
@@ -1863,6 +1906,7 @@
 
         item.innerHTML = `
           ${image}
+          ${product.restricted?'<span class="private-badge">Restricted</span><br>':""}
 
           <strong>
             ${escapeHtml(product.name || "")}
@@ -2009,9 +2053,18 @@
       if(cost!==''&&(!Number.isFinite(Number(cost))||Number(cost)<0||Number(cost)>=10000000000)){message.textContent='Invalid purchase price';return;}
       message.textContent = "Saving product...";
 
-      let imageUrl = "";
+      const restricted=el('privateProduct').checked;
+      let imageUrl = "", privateImagePath = null;
+      if(photo&&restricted){
+        const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[photo.type];
+        if(!ext||photo.size>5242880){message.textContent='Private photos must be JPG, PNG or WebP, max 5 MB.';return;}
+        privateImagePath=crypto.randomUUID()+'.'+ext;
+        const {error}=await supabaseClient.storage.from('gans-private-product-images').upload(privateImagePath,photo,{contentType:photo.type,upsert:false});
+        if(error){message.textContent='Private photo upload error: '+error.message;return;}
+      }
 
-      if (photo) {
+
+      if (photo && !restricted) {
         const filename =
           Date.now() +
           "-" +
@@ -2044,6 +2097,8 @@
         description
       };
 
+      if(!id)productData.restricted=restricted;
+      if(privateImagePath){productData.restricted_image_path=privateImagePath;productData.image_url=null;}
       if(stockText!=='' && (!id || stockText!==el('stockQuantity').dataset.original)) productData.stock=Number(stockText);
       if (imageUrl) {
         productData.image_url = imageUrl;
@@ -2059,13 +2114,14 @@
             .insert([productData]).select("id").single();
 
       if (result.error) {
+        if(privateImagePath)await supabaseClient.storage.from('gans-private-product-images').remove([privateImagePath]);
         message.textContent =
           result.error.message;
         return;
       }
 
       const savedId=result.data.id;
-      el('productId').value=savedId;
+      el('productId').value=savedId;el("privateProduct").disabled=true;
       const costResult=cost===''?await supabaseClient.from('gans_product_costs').delete().eq('product_id',savedId):await supabaseClient.from('gans_product_costs').upsert({product_id:savedId,purchase_price:Number(cost)});
       if(costResult.error){message.textContent='Product saved, but purchase price failed: '+costResult.error.message+'. Retry Save Product.';return;}
       message.textContent =
@@ -2080,6 +2136,7 @@
     function editProduct(product) {
       document.getElementById("productId").value =
         product.id;
+      el("privateProduct").checked=Boolean(product.restricted);el("privateProduct").disabled=true;
 
       document.getElementById("name").value =
         product.name || "";
@@ -2132,6 +2189,7 @@
 
     function clearForm() {
       document.getElementById("productId").value = "";
+      el("privateProduct").checked=false;el("privateProduct").disabled=false;
       document.getElementById("name").value = "";
       document.getElementById("price").value = "";
       el("stockQuantity").value=""; delete el("stockQuantity").dataset.original;
@@ -2476,7 +2534,7 @@ function renderCustomers(){
 async function showDelivery(){
   const req=++orderPriceRequest, id=el('orderCustomer').value, c=customerFor(id), a=customerAccount(c);
   if(activeOrderCustomer!==id){cart=[];catalogQuantityDrafts.clear();activeOrderCustomer=id;el('orderMessage').textContent='';}
-  activeOrderLogin=c?.login_user_id||null;orderPriceReady=false;orderSpecialPrices=new Map();
+  activeOrderLogin=c?.login_user_id||null;orderPriceReady=false;orderRestrictedAllowed=false;renderOrderCategories();orderSpecialPrices=new Map();
   el('delivery').textContent=c?[c.company_name,c.customer_name,c.phone,[c.address_line1,c.address_line2,c.city,c.state,c.zip_code].filter(Boolean).join(', '),a?'Login: '+a.email:'No linked website login'].filter(Boolean).join('\n'):'';
   el('orderPricingStatus').textContent=c?'Loading customer prices…':'Select a customer to see their prices.';
   renderOrderProducts();renderCart();
@@ -2490,8 +2548,9 @@ async function showDelivery(){
         data.forEach(x=>orderSpecialPrices.set(String(x.product_id),x.special_price));if(data.length<200)break;
       }
     }
+    const allowed=await restrictedAccessFor(c.login_user_id,c.id);
     if(req!==orderPriceRequest)return;
-    orderPriceReady=true;el('orderPricingStatus').textContent=a?(groupRole(a.user_id)==='shop'?'Shared owner pricing: '+groupAccountName(groupPriceAccount(a.user_id)):'Special pricing loaded for '+a.email)+' ('+orderSpecialPrices.size+' special prices; other products use regular prices).':'Regular pricing — no linked login.';
+    orderRestrictedAllowed=allowed;orderPriceReady=true;renderOrderCategories();el('orderPricingStatus').textContent=a?(groupRole(a.user_id)==='shop'?'Shared owner pricing: '+groupAccountName(groupPriceAccount(a.user_id)):'Special pricing loaded for '+a.email)+' ('+orderSpecialPrices.size+' special prices; other products use regular prices).':'Regular pricing — no linked login.';
     repriceCart();renderOrderProducts();renderCart();
   }catch(error){if(req===orderPriceRequest){el('orderPricingStatus').textContent=error.message;renderOrderProducts();renderCart();}}
 }
@@ -2499,7 +2558,7 @@ function priceFor(p){return orderSpecialPrices.has(String(p.id))?orderSpecialPri
 function validPrice(value){return value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))&&Number(value)>=0;}
 function repriceCart(){
   if(!orderPriceReady||!orderProducts.length)return;
-  cart=cart.filter(x=>{const p=orderProducts.find(p=>p.id===x.product_id);if(!p||!validPrice(priceFor(p)))return false;x.price=Number(priceFor(p));return true;});
+  cart=cart.filter(x=>{const p=eligibleOrderProducts().find(p=>p.id===x.product_id);if(!p||!validPrice(priceFor(p)))return false;x.price=Number(priceFor(p));return true;});
 }
 let selectedOrderCategory = null;
 const catalogQuantityDrafts=new Map();
@@ -2513,18 +2572,19 @@ async function loadOrderProducts(){
   el('catalogStatus').textContent='Loading products...';el('retryOrderCatalog').hidden=true;
   renderOrderProducts();
   try {
-    const rows=(await readPages('products','id,name,category,price,image_url','id')).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))||Number(a.id)-Number(b.id));
+    const rows=(await readPages('products','id,name,category,price,image_url,restricted,restricted_image_path','id')).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))||Number(a.id)-Number(b.id));
     if(request!==catalogRequest)return;
+    await hydrateAdminPrivatePhotos(rows);if(request!==catalogRequest)return;
     orderProducts=rows;catalogReady=true;catalogLoadError='';
     if(selectedOrderCategory!==null && selectedOrderCategory!=='' && !rows.some(p=>catalogCategory(p)===selectedOrderCategory))selectedOrderCategory=null;
     repriceCart();renderOrderCategories();renderOrderProducts();renderCart();
   }catch(err){if(request===catalogRequest){catalogLoadError=err.message||'Unknown error';renderOrderProducts();}}
 }
 function renderOrderCategories(){
-  const counts=new Map();for(const p of orderProducts){const c=catalogCategory(p);counts.set(c,(counts.get(c)||0)+1);}
+  const counts=new Map();for(const p of eligibleOrderProducts()){const c=catalogCategory(p);counts.set(c,(counts.get(c)||0)+1);}
   const root=el('orderCategories');const scroll=root.scrollTop;root.replaceChildren();
   for(const c of ['',...Array.from(counts.keys()).sort((a,b)=>a.localeCompare(b))]){
-    const btn=document.createElement('button');btn.type='button';btn.textContent=(c||'All categories')+' ('+(c?counts.get(c):orderProducts.length)+')';
+    const btn=document.createElement('button');btn.type='button';btn.textContent=(c||'All categories')+' ('+(c?counts.get(c):eligibleOrderProducts().length)+')';
     btn.classList.toggle('active',selectedOrderCategory===c);btn.setAttribute('aria-pressed',String(selectedOrderCategory===c));
     btn.onclick=()=>{selectedOrderCategory=c;el('orderProductSearch').value='';renderOrderCategories();renderOrderProducts();};root.append(btn);
   }root.scrollTop=scroll;
@@ -2552,12 +2612,12 @@ function renderOrderProducts(){
   const pricesReady=orderCustomerPricesReady();
   const previewNote=pricesReady?'':' — regular price preview. Select a customer and wait for their pricing before adding products.';
   if(selectedOrderCategory===null&&!q){root.replaceChildren();el('catalogStatus').textContent='Choose a category above or search for a product.'+(!pricesReady?' You can browse before selecting a customer.':'');return;}
-  const matches=orderProducts.filter(p=>(!selectedOrderCategory||catalogCategory(p)===selectedOrderCategory)&&[p.name,catalogCategory(p)].join(' ').toLowerCase().includes(q));
+  const matches=eligibleOrderProducts().filter(p=>(!selectedOrderCategory||catalogCategory(p)===selectedOrderCategory)&&[p.name,catalogCategory(p)].join(' ').toLowerCase().includes(q));
   el('catalogStatus').textContent='Showing '+Math.min(matches.length,catalogLimit)+' of '+matches.length+' products'+previewNote;
   for(const p of matches.slice(0,catalogLimit)){
     const card=document.createElement('article');card.className='catalog-product';
     const fallback=()=>{const d=document.createElement('div');d.className='catalog-placeholder';d.textContent='No photo available';return d;};
-    let url;try{url=new URL(p.image_url);if(!['https:','http:'].includes(url.protocol))url=null;}catch{}
+    let url;try{url=new URL(p.image_url);if(!['https:','http:','blob:'].includes(url.protocol))url=null;}catch{}
     if(url){const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.alt=p.name||'Product';img.src=url.href;img.onerror=()=>img.replaceWith(fallback());card.append(img);}else card.append(fallback());
     const name=document.createElement('strong');name.className='catalog-product-name';name.textContent=p.name||'Unnamed product';
     const effective=pricesReady?priceFor(p):p.price, isSpecial=pricesReady&&orderSpecialPrices.has(String(p.id)), priced=validPrice(effective);
@@ -2579,7 +2639,7 @@ function renderOrderProducts(){
   root.replaceChildren(fragment);root.scrollTop=scroll;
 }
 function addOrderItem(p,q){
-  if(!orderCustomerPricesReady()||!catalogReady||submittingOrder||!validPrice(priceFor(p)))return;
+  if(!orderCustomerPricesReady()||!catalogReady||submittingOrder||!validPrice(priceFor(p))||(p.restricted&&!orderRestrictedAllowed))return;
   if(!Number.isSafeInteger(q)||q<1||q>100000){alert('Enter a valid quantity from 1 to 100000.');return;}
   const old=cart.find(x=>x.product_id===p.id);
   if(old&&old.quantity+q>100000){alert('Maximum quantity is 100000 per product.');return;}
@@ -2763,8 +2823,9 @@ async function loadSpecialCustomers(preferredLogin){
  el('specialCustomerCount').textContent='Loading accounts…';
  sel.replaceChildren(new Option('Loading accounts…','')); el('specialAccountPreview').textContent=''; el('specialList').replaceChildren(); specialProducts=[]; specialPrices.clear(); specialReady=false;
  try{
-  const [accounts,products,businesses,links]=await Promise.all([readPages('gans_customer_access','*','user_id'),readPages('products','id,name,category,price,image_url','id'),readPages('gans_business_customers','id,company_name,customer_name,login_user_id,zip_code,city,state,phone,order_email','id'),readPages('gans_customer_shop_links','owner_user_id,shop_user_id','shop_user_id')]);
+  const [accounts,products,businesses,links]=await Promise.all([readPages('gans_customer_access','*','user_id'),readPages('products','id,name,category,price,image_url,restricted,restricted_image_path','id'),readPages('gans_business_customers','id,company_name,customer_name,login_user_id,zip_code,city,state,phone,order_email','id'),readPages('gans_customer_shop_links','owner_user_id,shop_user_id','shop_user_id')]);
   if(req!==specialRequest)return;
+  await hydrateAdminPrivatePhotos(products);if(req!==specialRequest)return;
   specialProducts=products;specialShopLinks=links;
   const filter=el('specialCategory'), previous=filter.value;
   filter.replaceChildren(new Option('All categories',''));
@@ -2779,19 +2840,21 @@ async function loadSpecialCustomers(preferredLogin){
 async function loadSpecialPrices(){
  const req=++specialRequest, uid=el('specialCustomer').value;
  const selected=el('specialCustomer').selectedOptions[0];el('specialAccountPreview').textContent=uid&&selected?selected.textContent:'';
- specialPrices.clear(); specialReady=false;specialPricingUid=null; el('specialList').replaceChildren();
+ specialPrices.clear(); specialReady=false;specialPricingUid=null;specialRestrictedAllowed=false; el('specialList').replaceChildren();
  if(!uid){el('specialMessage').textContent='Select a customer login.';return;}
  el('specialMessage').textContent='Loading prices…';
  const effectiveUid=groupPriceAccount(uid,specialShopLinks);
  const role=groupRole(uid,specialShopLinks);
  try{for(let offset=0;;offset+=200){const {data,error}=await supabaseClient.from('gans_customer_prices').select('product_id,special_price').eq('user_id',effectiveUid).order('product_id').range(offset,offset+199);if(error)throw error;if(req!==specialRequest)return;data.forEach(x=>specialPrices.set(String(x.product_id),x.special_price));if(data.length<200)break;}
- specialPricingUid=effectiveUid;specialReady=true; el('specialMessage').textContent=role==='shop'?'Shared owner prices. Changes apply to the owner and ALL linked shops.':role==='owner'?'Super account pricing. Changes apply to all linked shops.':'Ready. Search or select a product below.';renderSpecialPrices();}catch(e){if(req===specialRequest)el('specialMessage').textContent=e.message;}
+ const allowed=await restrictedAccessFor(uid);
+ if(req!==specialRequest)return;
+ specialRestrictedAllowed=allowed;specialPricingUid=effectiveUid;specialReady=true; el('specialMessage').textContent=role==='shop'?'Shared owner prices. Changes apply to the owner and ALL linked shops.':role==='owner'?'Super account pricing. Changes apply to all linked shops.':'Ready. Search or select a product below.';renderSpecialPrices();}catch(e){if(req===specialRequest)el('specialMessage').textContent=e.message;}
 }
 function renderSpecialPrices(){
  const root=el('specialList'),uid=el('specialCustomer').value,pricingUid=specialPricingUid;root.replaceChildren();if(!uid||!specialReady||!pricingUid)return;
  const q=el('specialSearch').value.trim().toLowerCase();
  const category=el('specialCategory').value, groups=new Map();
- for(const p of specialProducts){const c=catalogCategory(p);if((category&&c!==category)||![p.name,c].join(' ').toLowerCase().includes(q))continue;if(!groups.has(c))groups.set(c,[]);groups.get(c).push(p);}
+ for(const p of specialProducts){if(p.restricted&&!specialRestrictedAllowed)continue;const c=catalogCategory(p);if((category&&c!==category)||![p.name,c].join(' ').toLowerCase().includes(q))continue;if(!groups.has(c))groups.set(c,[]);groups.get(c).push(p);}
  if(!groups.size){root.textContent='No matching products.';return;}
  for(const c of [...groups.keys()].sort(specialCompare)){
  const section=document.createElement('details');section.className='product-category';section.open=Boolean(q||category||specialOpen.has(c));
@@ -2807,7 +2870,7 @@ function renderSpecialPrices(){
  async function change(del){if(save.disabled||uid!==el('specialCustomer').value)return;const saveRequest=specialRequest;if(!del&&(input.value.trim()===''||!input.checkValidity()||!Number.isFinite(Number(input.value)))){el('specialMessage').textContent='Enter a valid nonnegative price.';return;}const submittedPrice=del?null:Number(input.value);save.disabled=remove.disabled=input.disabled=true;try{const result=await supabaseClient.rpc('gans_set_group_special_price',{selected_login_id:uid,expected_pricing_id:pricingUid,target_product_id:p.id,new_price:submittedPrice});if(result.error)throw result.error;if(saveRequest!==specialRequest||uid!==el('specialCustomer').value||pricingUid!==specialPricingUid)return;if(del){specialPrices.delete(key);input.value='';}else{specialPrices.set(key,submittedPrice);}pendingReads.clear();el('specialMessage').textContent=(del?'Special price removed.':'Special price saved.')+(groupRole(uid,specialShopLinks)!=='standalone'?' Shared pricing updated for the entire account group.':'');}catch(e){el('specialMessage').textContent=e.message;}finally{save.disabled=input.disabled=false;remove.disabled=!specialPrices.has(key);}}
  save.onclick=()=>change(false);remove.onclick=()=>change(true);
  const fallback=()=>{const d=document.createElement('div');d.className='catalog-placeholder';d.textContent='No photo available';return d;};
- let url;try{url=new URL(p.image_url);if(!['https:','http:'].includes(url.protocol))url=null;}catch{}
+ let url;try{url=new URL(p.image_url);if(!['https:','http:','blob:'].includes(url.protocol))url=null;}catch{}
  if(url){const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.alt=p.name||'Product';img.onerror=()=>img.replaceWith(fallback());img.src=url.href;row.append(img);}else row.append(fallback());
  const info=document.createElement('div');info.className='special-product-info';
  const field=document.createElement('label');field.textContent='Special price ($)';field.append(input);
@@ -2818,6 +2881,153 @@ function renderSpecialPrices(){
  if(section.open)populate();
  }
 }
+
+// Private product catalogue administration.
+let restrictedPanelRequest=0,restrictedBusinesses=[],restrictedAccounts=[],restrictedGrants=[];
+let restrictedProductRows=[],orderRestrictedAllowed=false,specialRestrictedAllowed=false;
+const adminPrivatePhotos=new Map();
+function releaseAdminPrivatePhotos(){
+  for(const url of adminPrivatePhotos.values())if(typeof url==='string')URL.revokeObjectURL(url);
+  adminPrivatePhotos.clear();
+}
+async function hydrateAdminPrivatePhotos(rows){
+  const epoch=adminEpoch;
+  const privateRows=rows.filter(p=>p.restricted&&p.restricted_image_path);
+  for(let offset=0;offset<privateRows.length;offset+=5){
+    await Promise.all(privateRows.slice(offset,offset+5).map(async p=>{
+      const path=p.restricted_image_path;
+      let url=adminPrivatePhotos.get(path);
+      if(!url){
+        const promise=(async()=>{
+          const {data,error}=await supabaseClient.storage.from('gans-private-product-images').download(path);
+          if(error||!data||epoch!==adminEpoch)return null;
+          const result=URL.createObjectURL(data);
+          if(epoch!==adminEpoch){URL.revokeObjectURL(result);return null;}
+          adminPrivatePhotos.set(path,result);return result;
+        })().catch(()=>null);
+        adminPrivatePhotos.set(path,promise);url=promise;
+      }
+      url=await url;
+      if(url&&epoch===adminEpoch)p.image_url=url;
+    }));
+  }
+  return rows;
+}
+function resetRestrictedPanel(){
+  restrictedPanelRequest++;restrictedBusinesses=[];restrictedAccounts=[];restrictedGrants=[];restrictedProductRows=[];
+  orderRestrictedAllowed=specialRestrictedAllowed=false;
+  releaseAdminPrivatePhotos();
+  for(const id of ['restrictedProducts','restrictedCustomers','restrictedGrantMessage','restrictedProductMessage'])el(id)?.replaceChildren();
+}
+function startRestrictedProduct(){
+  clearForm();
+  el('privateProduct').checked=true;
+  el('productFormTitle').textContent='Add Restricted Product';
+  showAdminSection('products');
+  el('productFormTitle').scrollIntoView({behavior:'smooth'});
+}
+function renderRestrictedProducts(){
+  const root=el('restrictedProducts');root.replaceChildren();
+  const q=el('restrictedProductSearch').value.trim().toLowerCase();
+  const rows=restrictedProductRows.filter(p=>[p.name,p.category].join(' ').toLowerCase().includes(q));
+  if(!rows.length){root.textContent='No matching restricted products.';return;}
+  for(const p of rows){
+    const card=document.createElement('div');card.className='restricted-row';
+    if(p.image_url){const img=document.createElement('img');img.src=p.image_url;img.alt=p.name||'Product';img.loading='lazy';card.append(img);}
+    const info=document.createElement('div');
+    const title=document.createElement('strong');title.textContent=p.name||'Unnamed product';
+    const meta=document.createElement('p');meta.textContent=[p.category||'Uncategorized',p.price==null?'Price pending':formatMoney(p.price),'Stock: '+(p.stock??0)].join(' · ');
+    info.append(title,meta);
+    const button=document.createElement('button');button.type='button';button.className='secondary-btn';button.textContent='Edit product';button.onclick=()=>editProduct(p);
+    card.append(info,button);root.append(card);
+  }
+}
+function grantBusiness(){
+  return restrictedBusinesses.find(c=>String(c.id)===el('restrictedBusiness').value);
+}
+function renderRestrictedCustomers(){
+  const root=el('restrictedCustomers');root.replaceChildren();
+  const q=el('restrictedCustomerSearch').value.trim().toLowerCase();
+  const picker=el('restrictedBusiness'),selected=picker.value;picker.replaceChildren(new Option('Choose customer business / login',''));
+  const options=restrictedBusinesses.filter(c=>{
+    const a=restrictedAccounts.find(a=>a.user_id===c.login_user_id);
+    return a?.status==='approved'&&[c.company_name,c.customer_name,a.email,c.state,c.city,c.zip_code].join(' ').toLowerCase().includes(q);
+  }).sort((a,b)=>[a.state,a.city,a.zip_code,a.company_name].join(' ').localeCompare([b.state,b.city,b.zip_code,b.company_name].join(' ')));
+  for(const c of options){
+    const a=restrictedAccounts.find(x=>x.user_id===c.login_user_id);
+    picker.add(new Option([c.state,c.city,c.zip_code,c.company_name,c.customer_name,a.email].filter(Boolean).join(' — '),c.id));
+  }
+  if(options.some(c=>String(c.id)===selected))picker.value=selected;
+  for(const g of restrictedGrants){
+    const c=restrictedBusinesses.find(c=>c.id===g.business_customer_id);
+    const a=restrictedAccounts.find(a=>a.user_id===g.user_id);
+    if(q&&![a?.email,c?.company_name,c?.customer_name,c?.state,c?.city,c?.zip_code].join(' ').toLowerCase().includes(q))continue;
+    const row=document.createElement('div');row.className='restricted-row';
+    const info=document.createElement('div'),name=document.createElement('strong'),details=document.createElement('p');
+    name.textContent=c?.company_name||a?.email||'Customer account';
+    details.textContent=[a?.email,[c?.city,c?.state,c?.zip_code].filter(Boolean).join(', '),'Review expiry: '+g.expires_on,a?.status==='approved'?'Saved approval (address and expiry checked by server)':'Login not approved'].filter(Boolean).join(' · ');
+    info.append(name,details);
+    const revoke=document.createElement('button');revoke.type='button';revoke.className='danger';revoke.textContent='Revoke access';
+    revoke.onclick=async()=>{
+      if(!confirm('Remove restricted catalogue access from '+(a?.email||'this login')+'?'))return;
+      revoke.disabled=true;
+      try{
+        const {error}=await supabaseClient.rpc('gans_set_restricted_access',{target_user:g.user_id,target_business:null,valid_until:null,verified:false});
+        if(error)throw error;
+        pendingReads.clear();await loadRestrictedPanel();
+        el('restrictedGrantMessage').textContent='Access revoked.';
+      }catch(e){el('restrictedGrantMessage').textContent=e.message;revoke.disabled=false;}
+    };
+    row.append(info,revoke);root.append(row);
+  }
+  if(!root.children.length)root.textContent='No matching saved approvals.';
+  showRestrictedBusiness();
+}
+function showRestrictedBusiness(){
+  const c=grantBusiness(),a=c&&restrictedAccounts.find(x=>x.user_id===c.login_user_id);
+  el('restrictedBusinessDetail').textContent=c?[a?.email,c.company_name,c.customer_name,[c.address_line1,c.address_line2,c.city,c.state,c.zip_code].filter(Boolean).join(', ')].filter(Boolean).join('\n'):'';
+  el('restrictedVerified').checked=false;
+  el('restrictedExpiry').value=restrictedGrants.find(g=>g.user_id===c?.login_user_id)?.expires_on||'';
+}
+async function loadRestrictedPanel(){
+  const req=++restrictedPanelRequest;
+  const msg=el('restrictedGrantMessage');msg.textContent='Loading restricted catalogue…';
+  el('restrictedSave').disabled=true;
+  try{
+    const [products,costs,accounts,businesses,grants]=await Promise.all([
+      readPages('products','*','id'),readPages('gans_product_costs','product_id,purchase_price','product_id'),
+      readPages('gans_customer_access','user_id,email,status','user_id'),readPages('gans_business_customers','*','id'),
+      readPages('gans_restricted_accounts','user_id,business_customer_id,expires_on','user_id')
+    ]);
+    if(req!==restrictedPanelRequest)return;
+    const costMap=new Map(costs.map(x=>[String(x.product_id),x.purchase_price]));
+    const priv=products.filter(p=>p.restricted).map(p=>({...p,purchase_price:costMap.get(String(p.id))??null}));
+    await hydrateAdminPrivatePhotos(priv);
+    if(req!==restrictedPanelRequest)return;
+    restrictedProductRows=priv;restrictedAccounts=accounts;restrictedBusinesses=businesses;restrictedGrants=grants;
+    renderRestrictedProducts();renderRestrictedCustomers();msg.textContent='';el('restrictedSave').disabled=false;
+  }catch(e){if(req===restrictedPanelRequest)msg.textContent='Could not load restricted catalogue: '+e.message;}
+}
+async function saveRestrictedGrant(event){
+  event.preventDefault();
+  const c=grantBusiness(),until=el('restrictedExpiry').value,verified=el('restrictedVerified').checked;
+  if(!c||!until||!verified)return;
+  const btn=el('restrictedSave');btn.disabled=true;
+  try{
+    const {error}=await supabaseClient.rpc('gans_set_restricted_access',{target_user:c.login_user_id,target_business:c.id,valid_until:until,verified});
+    if(error)throw error;
+    pendingReads.clear();await loadRestrictedPanel();
+    el('restrictedGrantMessage').textContent='Restricted catalogue access saved for this login only.';
+  }catch(e){el('restrictedGrantMessage').textContent=e.message;}finally{btn.disabled=false;}
+}
+async function restrictedAccessFor(login,business=null){
+  if(!login)return false;
+  const {data,error}=await supabaseClient.rpc('gans_restricted_access_for',{target_user:login,target_business:business});
+  if(error)throw error;
+  return data===true;
+}
+function eligibleOrderProducts(){return orderProducts.filter(p=>!p.restricted||(orderPriceReady&&orderRestrictedAllowed));}
+el('restrictedGrantForm').addEventListener('submit',saveRestrictedGrant);
 
     checkLogin();
 
