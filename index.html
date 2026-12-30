@@ -1043,7 +1043,10 @@ renderCart();
 <script>
 const SUPABASE_URL = "https://elwrivtrnymkxmdvffyd.supabase.co";
 const SUPABASE_KEY = "sb_publishable_zLn1w_RtuBH1tQt58kcQlA_I6VFi4jb";
-const authClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Storefront and admin sessions must not overwrite or silently inherit one another.
+const authClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth:{storageKey:"gans-customer-storefront-auth-v2",persistSession:true,autoRefreshToken:true}
+});
 let pricingGeneration=0;
 const privatePhotoUrls=new Set();
 function releasePrivatePhotos(){
@@ -1196,13 +1199,16 @@ function syncSession(session,force=false,verifiedAccess=false){
   // Supabase callbacks run under an internal lock; make async API calls after the callback returns.
   setTimeout(()=>loadSupabaseProducts(session,generation,verifiedAccess),0);
 }
-async function readCatalog(table,fields,generation){
+async function readCatalog(table,fields,generation,restrictedAllowed=false){
   const rows=[];
   const pageSize=500;
   for(let offset=0;;offset+=pageSize){
     if(generation!==pricingGeneration)return [];
-    const {data,error}=await authClient.from(table).select(fields)
-      .order("created_at",{ascending:false}).order("id",{ascending:false})
+    let query=authClient.from(table).select(fields);
+    // Admins can manage all products in the admin portal, but the storefront
+    // must never request restricted products without an explicit customer grant.
+    if(table==="products"&&!restrictedAllowed)query=query.eq("restricted",false);
+    const {data,error}=await query.order("created_at",{ascending:false}).order("id",{ascending:false})
       .range(offset,offset+pageSize-1);
     if(error)throw error;
     rows.push(...(data||[]));
@@ -1215,6 +1221,7 @@ async function loadSupabaseProducts(session,generation,verifiedAccess=false){
   const publicFields="id,name,category,description,image_url,stock_status,created_at";
   try{
     let approved=false;
+    let restrictedAllowed=false;
     let special=new Map();
     let rows;
     if(session?.user){
@@ -1222,12 +1229,23 @@ async function loadSupabaseProducts(session,generation,verifiedAccess=false){
       if(generation!==pricingGeneration)return;
       if(!access.error&&access.data===true){
         try{
+          // This is a separate authorization check, not ordinary account approval.
+          // Deny by default if the RPC fails, returns null, or grants are absent.
+          try{
+            const check=await authClient.rpc("gans_restricted_access_for",{
+              target_user:session.user.id,target_business:null
+            });
+            restrictedAllowed=!check.error&&check.data===true;
+          }catch(_){restrictedAllowed=false;}
+          if(generation!==pricingGeneration)return;
           const [catalog,result]=await Promise.all([
-            readCatalog("products",publicFields+",price,restricted,restricted_image_path",generation),
+            readCatalog("products",publicFields+",price,restricted,restricted_image_path",generation,restrictedAllowed),
             authClient.rpc("gans_get_my_prices")
           ]);
           if(generation!==pricingGeneration)return;
-          rows=catalog;
+          // Defense in depth: even an unexpectedly broad response is filtered
+          // before images, categories, search results, or the cart can use it.
+          rows=catalog.filter(p=>p.restricted===false||(restrictedAllowed&&p.restricted===true));
           if(result.error)throw result.error;
           special=new Map((result.data||[]).map(p=>[String(p.product_id),Number(p.special_price)]));
           approved=true;
@@ -1245,10 +1263,22 @@ async function loadSupabaseProducts(session,generation,verifiedAccess=false){
       cart=[];
     }
     if(generation!==pricingGeneration)return;
-    if(approved)await loadPrivatePhotos(rows||[],generation);
+    if(approved&&restrictedAllowed){
+      // Re-check after loading, so a permission revoked during a paged fetch
+      // cannot be displayed on the strength of the initial result.
+      try{
+        const check=await authClient.rpc("gans_restricted_access_for",{
+          target_user:session.user.id,target_business:null
+        });
+        restrictedAllowed=!check.error&&check.data===true;
+      }catch(_){restrictedAllowed=false;}
+      if(generation!==pricingGeneration)return;
+      if(!restrictedAllowed)rows=(rows||[]).filter(p=>p.restricted===false);
+      else await loadPrivatePhotos(rows||[],generation);
+    }
     if(generation!==pricingGeneration)return;
     products=(rows||[]).map(p=>({
-      id:p.id,name:p.name||"",category:p.category||"",restricted:approved&&Boolean(p.restricted),
+      id:p.id,name:p.name||"",category:p.category||"",restricted:approved&&restrictedAllowed&&p.restricted===true,
       price:approved?(special.has(String(p.id))?special.get(String(p.id)):Number(p.price||0)):null,
       desc:p.description||"",photo:p.image_url||"",moq:"",stock_status:p.stock_status||"In Stock"
     }));
