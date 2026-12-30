@@ -302,6 +302,7 @@ body:has(.modal.open){overflow:hidden}
 .order-history-more[hidden]{display:none}
 @media(hover:none){.card:hover{box-shadow:none}}
 @media(max-width:650px){.modal{padding:10px}.checkout-box,.cart-box,.orders-box,.product-detail{max-height:calc(100dvh - 20px)}}
+.order-discount-note{margin:12px 0 0;color:#285741;font-size:14px;font-weight:700}
 </style>
 </head>
 <body>
@@ -962,7 +963,7 @@ function renderGroupOrderHistory(reset=true){
    const shopName=order.company_name||shop?.company_name||(String(order.user_id)===String(accountSession?.user?.id)?"My own account":"Linked shop");
    const address=[order.address_line1,order.address_line2,order.city,order.state,order.zip_code].filter(Boolean).join(", ");
    const shopInfo=owner?`<div class="order-shop-info"><strong>${escapeHtml(shopName)}</strong>${escapeHtml(address)}${shop?.email?`<div>${escapeHtml(shop.email)}</div>`:""}</div>`:"";
-   return `<article class="order-card"><div class="order-head"><div><div class="order-number">Order #${escapeHtml(String(order.id).slice(0,8).toUpperCase())}</div><div class="order-date">${escapeHtml(new Date(order.created_at).toLocaleString())}</div></div><div><span class="order-status" data-status="${escapeHtml(String(order.status||"Pending").trim().toLowerCase())}">${escapeHtml(order.status||"Pending")}</span> <span class="order-total">$${Number(order.total).toFixed(2)}</span></div></div>${shopInfo}<ul class="order-items">${(order.order_items||[]).map(item=>`<li>${escapeHtml(item.product_name)} — ${item.quantity} ${item.quantity===1?"box":"boxes"} × $${Number(item.unit_price).toFixed(2)}</li>`).join("")}</ul><p class="order-contact-note">The Gans Merchandise team will contact you with payment options and details.</p></article>`;
+   return `<article class="order-card"><div class="order-head"><div><div class="order-number">Order #${escapeHtml(String(order.id).slice(0,8).toUpperCase())}</div><div class="order-date">${escapeHtml(new Date(order.created_at).toLocaleString())}</div></div><div><span class="order-status" data-status="${escapeHtml(String(order.status||"Pending").trim().toLowerCase())}">${escapeHtml(order.status||"Pending")}</span> <span class="order-total">$${Number(order.total).toFixed(2)}</span></div></div>${shopInfo}<ul class="order-items">${(order.order_items||[]).map(item=>`<li>${escapeHtml(item.product_name)} — ${item.quantity} ${item.quantity===1?"box":"boxes"} × ${Number(item.unit_price)===0?'FREE ($0.00)':'$'+Number(item.unit_price).toFixed(2)}</li>`).join("")}</ul>${Number(order.discount_amount||0)>0?`<p class="order-discount-note">Subtotal: $${(Number(order.total)+Number(order.discount_amount)).toFixed(2)} · Discount: −$${Number(order.discount_amount).toFixed(2)}</p>`: ''}<p class="order-contact-note">The Gans Merchandise team will contact you with payment options and details.</p></article>`;
  }).join("");
 }
 function showMoreOrders(){
@@ -990,7 +991,7 @@ async function openOrders(){
    // Database policies determine which account's orders can be read.
    for(let offset=0;;offset+=100){
      const {data,error}=await authClient.from("orders")
-       .select("id,user_id,total,status,created_at,company_name,address_line1,address_line2,city,state,zip_code,order_items(product_name,quantity,unit_price)")
+       .select("id,user_id,total,status,created_at,company_name,address_line1,address_line2,city,state,zip_code,discount_amount,order_items(product_name,quantity,unit_price)")
        .order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+99);
      if(error)throw error;
      if(request!==orderHistoryRequest||generation!==pricingGeneration||!pricingReady)return;
