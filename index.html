@@ -404,11 +404,11 @@ body:has(.modal.open){overflow:hidden}
 <section class="hero"><div class="hero-in">
 <div class="eyebrow">Wholesale supply</div>
 <h1>Wholesale Essentials for Every Retail Shelf</h1>
-<p>Browse our wholesale catalog and submit an order request for your business. This website only collects your order request—no payment is taken online and your order is not final at checkout.</p>
+<p>Explore our wholesale categories. Sign in with your approved GANS account to browse products, view prices and submit an order request for your business. This website only collects your order request—no payment is taken online and your order is not final at checkout.</p>
 <p class="order-callout contact-followup">After we receive your request, our team will email you within 24 hours to confirm availability, shipping and payment details.</p>
 <p class="order-callout minimum-callout">Minimum wholesale order: $200 USD</p>
 <div class="hero-actions">
-<button class="btn btn-light" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">View Catalog</button>
+<button class="btn btn-light" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">View Categories</button>
 <a class="btn btn-light email-link" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=gansmerchandise2002%40gmail.com&amp;su=Wholesale%20pricing%20enquiry" data-email-subject="Wholesale pricing enquiry" target="_blank" rel="noopener noreferrer" aria-label="Email Gans Merchandise for business pricing"><span>Email for Business Pricing</span></a>
 </div>
 <div class="hero-trust" aria-label="Service highlights">
@@ -419,11 +419,11 @@ body:has(.modal.open){overflow:hidden}
 </div>
 </div></section>
 <main class="wrap" id="catalog">
-<div id="catalogAccessNotice" class="catalog-access-notice" role="status"><div><strong>Wholesale pricing is available to account holders only.</strong><span>Browse products now. Sign in with an account created by GANS to view prices and place orders.</span></div><button class="btn btn-dark" onclick="openAuth()">Sign In</button></div>
+<div id="catalogAccessNotice" class="catalog-access-notice" role="status"><div><strong>Explore our categories. Sign in to unlock the wholesale catalog.</strong><span>Product listings, prices and ordering are available only to approved GANS customers. Request an account from our team if you do not have one.</span></div><button class="btn btn-dark" onclick="openAuth()">Sign In</button></div>
 <div id="catalogLoadNotice" class="catalog-load-notice" role="status">Loading catalog…</div>
 <div class="toolbar catalog-toolbar">
 <div id="categoryPanel" class="category-panel">
-<div class="category-panel-head"><strong>Choose a category first</strong><span>Select a category to browse its products</span></div>
+<div class="category-panel-head"><strong>Choose a category first</strong><span id="categoryHelp">Sign in to browse products in a category</span></div>
 <button id="mobileCategoryToggle" class="mobile-category-toggle" type="button" aria-expanded="false" aria-controls="cats" onclick="toggleMobileCategories()"><span class="mobile-category-summary"><span id="mobileCategoryThumb" class="mobile-category-thumb" aria-hidden="true">◇</span><span class="mobile-category-copy"><small>Browsing category</small><span id="mobileCategoryLabel">Choose a category</span></span></span></button>
 <div id="cats" class="cats"></div>
 </div>
@@ -446,7 +446,7 @@ body:has(.modal.open){overflow:hidden}
 <div class="toggle-content">
 <div class="section-heading"><div class="section-kicker">About Us</div><h2>Your wholesale supply partner</h2><p>Gans Merchandise Enterprises, LLC helps retailers and business customers source everyday merchandise for their shelves. We offer a practical wholesale catalog, straightforward ordering and personal service from our team.</p></div>
 <div class="about-grid">
-<article class="about-card"><h3>Built for business customers</h3><p>Our catalog is designed for wholesale buyers. Browse available products, select the boxes you need and send us your business and delivery information through the website.</p></article>
+<article class="about-card"><h3>Built for business customers</h3><p>Our catalog is designed for approved wholesale buyers. Sign in to browse products, select the boxes you need and send us your order request.</p></article>
 <aside class="order-notice"><h3>Important: this is an order-request website</h3><p>We only receive your order request through this website. We do not collect payment or automatically approve the order online. A member of our team will email you within 24 hours after your request is received.</p></aside>
 </div>
 <aside class="legal-verification" aria-label="New York business registration details">
@@ -462,7 +462,7 @@ body:has(.modal.open){overflow:hidden}
 <div class="section-heading"><div class="section-kicker">How Our Website Works</div><h2>Place your order request in six simple steps</h2><p>Request an account from our team, sign in, choose your wholesale products and send us your business details. Our team will then email you to complete the order.</p></div>
 <div class="steps">
 <article class="step"><span class="step-number" aria-hidden="true"></span><h3>Request a wholesale account</h3><p>Email our team with your business details. We will create and approve your account and provide your login details.</p></article>
-<article class="step"><span class="step-number" aria-hidden="true"></span><h3>Sign in</h3><p>Sign in with the credentials provided by GANS to view wholesale prices, place orders and see your order history.</p></article>
+<article class="step"><span class="step-number" aria-hidden="true"></span><h3>Sign in</h3><p>Sign in with the credentials provided by GANS to view products and wholesale prices, place orders and see your order history.</p></article>
 <article class="step"><span class="step-number" aria-hidden="true"></span><h3>Browse the catalog</h3><p>Explore our wholesale catalog, search by product or category and check product availability.</p></article>
 <article class="step"><span class="step-number" aria-hidden="true"></span><h3>Add at least $200 to your cart</h3><p>Add the products and box quantities you need. Continue shopping until your cart reaches the $200 USD wholesale minimum.</p></article>
 <article class="step"><span class="step-number" aria-hidden="true"></span><h3>Review your details and place the request</h3><p>At checkout, your saved business and delivery details are filled in automatically when your account is linked. Review your details and cart, then submit your order request.</p></article>
@@ -537,6 +537,7 @@ configureContactLinks();
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 let products=[];
+let publicCategoryRows=[], requestedCategory="";
 let pricingReady=false;
 let activeCat="", mobileCategoriesOpen=false, productSearchQuery="";
 let cart=[];
@@ -549,6 +550,13 @@ function rebuildProductIndex(){
  if(indexedVersion===catalogDataVersion)return;
  indexedVersion=catalogDataVersion;
  categorySamples=new Map();
+ if(!pricingReady){
+   indexedProducts=[];
+   for(const c of publicCategoryRows){
+     if(c.category&&c.category!=="All")categorySamples.set(c.category,c.image_url||"");
+   }
+   return;
+ }
  indexedProducts=products.map((product,index)=>({product,index,search:[product.name,product.category,product.desc].map(v=>String(v||"").toLowerCase())}));
  for(const p of products){
    if(p.category&&!categorySamples.has(p.category))categorySamples.set(p.category,"");
@@ -571,6 +579,7 @@ function toggleMobileCategories(){
  updateCategoryControls();
 }
 function searchProducts(value){
+ if(!pricingReady)return;
  const query=String(value||"").trim().toLowerCase();
  document.getElementById("productSearchClear").hidden=!query;
  clearTimeout(searchTimer);
@@ -582,6 +591,7 @@ function searchProducts(value){
  },140);
 }
 function clearProductSearch(){
+ if(!pricingReady)return;
  clearTimeout(searchTimer);
  productSearchQuery="";
  catalogLimit=CATALOG_BATCH;
@@ -592,6 +602,11 @@ function clearProductSearch(){
  input.focus();
 }
 function chooseCategory(category){
+ if(!pricingReady){
+   requestedCategory=category;
+   openAuth();
+   return;
+ }
  clearTimeout(searchTimer);
  activeCat=category;
  mobileCategoriesOpen=false;
@@ -617,7 +632,8 @@ function updateCategoryControls(){
  categoryPanel.classList.toggle("categories-open",Boolean(activeCat&&mobileCategoriesOpen));
  document.getElementById("mobileCategoryToggle").setAttribute("aria-expanded",String(Boolean(activeCat&&mobileCategoriesOpen)));
  document.getElementById("mobileCategoryLabel").textContent=activeCat==="All"?"All products":activeCat||"Choose a category";
- document.getElementById("productSearchSection").hidden=!activeCat;
+ document.getElementById("categoryHelp").textContent=pricingReady?"Select a category to browse its products":"Sign in to browse products in a category";
+ document.getElementById("productSearchSection").hidden=!pricingReady||!activeCat;
  document.getElementById("productSearch").placeholder=activeCat&&activeCat!=="All"?`Search products in ${activeCat}…`:"Search all products…";
  document.getElementById("productSearchClear").hidden=!document.getElementById("productSearch").value.trim();
  const thumb=categorySamples.get(activeCat)||"";
@@ -671,12 +687,21 @@ function updateCatalogNote(){
 function renderProductGrid(){
  rebuildProductIndex();
  const grid=document.getElementById("products");
+ if(!pricingReady){
+   visibleCatalog=[];
+   grid.replaceChildren();
+   grid.hidden=true;
+   document.getElementById("catalogMore").hidden=true;
+   document.getElementById("resultsNote").textContent=publicCategoryRows.length?"Select a category to sign in and view products.":"Categories will appear here when available.";
+   return;
+ }
  grid.hidden=!activeCat;
  visibleCatalog=activeCat?indexedProducts.filter(({product,search})=>(activeCat==="All"||product.category===activeCat)&&(!productSearchQuery||search.some(text=>text.includes(productSearchQuery)))):[];
  grid.innerHTML=visibleCatalog.slice(0,catalogLimit).map(productCard).join("")||(activeCat?'<p class="catalog-empty">No matching products. Try another search or category.</p>':"");
  updateCatalogNote();
 }
 function showMoreProducts(){
+ if(!pricingReady||!activeCat)return;
  const previous=catalogLimit;
  catalogLimit+=CATALOG_BATCH;
  document.getElementById("products").insertAdjacentHTML("beforeend",visibleCatalog.slice(previous,catalogLimit).map(productCard).join(""));
@@ -684,7 +709,7 @@ function showMoreProducts(){
 }
 function render(){renderCategories();renderProductGrid();}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
-function contactProduct(i){if(products[i])contact(products[i].name)}
+function contactProduct(i){if(pricingReady&&products[i])contact(products[i].name)}
 function contact(n){
  const product=products.find(p=>p.name===n)||{};
  if(!pricingReady){requestAccount();return}
@@ -704,6 +729,7 @@ function contact(n){
  openContactEmail("Product enquiry: "+(product.name||n||"Wholesale product"),message);
 }
 function openProduct(i){
+ if(!pricingReady){openAuth();return;}
  const p=products[i];
  if(!p)return;
  detailProductId=String(p.id);
@@ -1090,7 +1116,7 @@ function requestAccount(){
 }
 function openAuth(){
   document.getElementById("authMessage").textContent=accountSession&&!pricingReady
-    ?"Your account must be approved by GANS before prices and orders are available. Please contact our team if you need help.":"";
+    ?"Your account must be approved by GANS before products, prices and orders are available. Please contact our team if you need help.":"";
   document.getElementById("authModal").classList.add("open");
   document.getElementById("authEmail").focus();
 }
@@ -1148,7 +1174,7 @@ async function signOut(){
   try{
     const {error}=await authClient.auth.signOut({scope:"local"});
     if(error)throw error;
-  }catch(error){alert("Sign-out could not be completed. Prices are locked. Please try signing out again.");}
+  }catch(error){alert("Sign-out could not be completed. Products and prices are locked. Please try signing out again.");}
   finally{signOutPending=false;}
 }
 function emailCompany(){
@@ -1167,7 +1193,11 @@ function updateAccountUI(){
 }
 function clearPrivateViews(){
   closeProduct();closeCart();closeBusinessCheckout(true);closeOrders();
-  document.getElementById("detailPrice").textContent="";
+  document.getElementById("detailPhoto").replaceChildren();
+  for(const id of ["detailPrice","detailName","detailCategory","detailDescription","detailAvailability","detailStock"])
+    document.getElementById(id).textContent="";
+  document.getElementById("detailContact").onclick=null;
+  document.getElementById("detailAdd").onclick=null;
   document.getElementById("ordersList").textContent="";
   document.getElementById("businessCheckoutTotal").textContent="";
   document.getElementById("businessCheckoutForm").reset();
@@ -1188,10 +1218,17 @@ function syncSession(session,force=false,verifiedAccess=false){
   const changed=user!==currentPricingUser;
   accountSession=session;
   currentPricingUser=user;
-  if(changed)cart=[];
+  if(changed||!session)cart=[];
+  if(!session&&changed)requestedCategory="";
+  if(pricingReady&&session&&!changed)requestedCategory=activeCat;
   pricingReady=false;
-  clearRestrictedFromScreen();releasePrivatePhotos();
-  products=products.map(p=>({...p,price:null}));
+  releasePrivatePhotos();
+  products=[];
+  activeCat="";mobileCategoriesOpen=false;productSearchQuery="";
+  window.clearTimeout(searchTimer);catalogLimit=CATALOG_BATCH;
+  document.getElementById("productSearch").value="";
+  // Clear all private product state before any asynchronous request.
+  visibleCatalog=[];indexedProducts=[];categorySamples=new Map();
   catalogChanged();
   clearPrivateViews();
   updateAccountUI();render();renderCart();
@@ -1210,6 +1247,18 @@ async function readCatalog(table,fields,generation,restrictedAllowed=false){
     // must never request restricted products without an explicit customer grant.
     if(table==="products"&&!restrictedAllowed)query=query.eq("restricted",false);
     const {data,error}=await query.order("created_at",{ascending:false}).order("id",{ascending:false})
+      .range(offset,offset+pageSize-1);
+    if(error)throw error;
+    rows.push(...(data||[]));
+    if(!data||data.length<pageSize)return rows;
+  }
+}
+async function readPublicCategories(generation){
+  const rows=[], pageSize=500;
+  for(let offset=0;;offset+=pageSize){
+    if(generation!==pricingGeneration)return [];
+    const {data,error}=await authClient.from("gans_public_categories")
+      .select("category,image_url").order("category",{ascending:true})
       .range(offset,offset+pageSize-1);
     if(error)throw error;
     rows.push(...(data||[]));
@@ -1249,6 +1298,10 @@ async function loadSupabaseProducts(session,generation,verifiedAccess=false){
           rows=catalog.filter(p=>p.restricted===false||(restrictedAllowed&&p.restricted===true));
           if(result.error)throw result.error;
           special=new Map((result.data||[]).map(p=>[String(p.product_id),Number(p.special_price)]));
+          // The database also enforces access independently of this check.
+          const stillApproved=await authClient.rpc("gans_has_customer_access");
+          if(generation!==pricingGeneration)return;
+          if(stillApproved.error||stillApproved.data!==true)throw new Error("Account access could not be verified");
           approved=true;
         }catch(error){
           console.error("Approved price loading failed",error);
@@ -1260,7 +1313,10 @@ async function loadSupabaseProducts(session,generation,verifiedAccess=false){
     }
     if(generation!==pricingGeneration)return;
     if(!approved){
-      rows=await readCatalog("gans_public_catalog",publicFields,generation);
+      const categories=await readPublicCategories(generation);
+      if(generation!==pricingGeneration)return;
+      publicCategoryRows=categories;
+      rows=[];
       cart=[];
     }
     if(generation!==pricingGeneration)return;
@@ -1292,6 +1348,10 @@ async function loadSupabaseProducts(session,generation,verifiedAccess=false){
       });
     }
     pricingReady=approved;
+    if(approved){
+      activeCat=requestedCategory;
+      requestedCategory="";
+    }
     notice.hidden=approved||!session;
     updateAccountUI();render();renderCart();
     if(detailProductId!==null){const index=products.findIndex(p=>String(p.id)===detailProductId);if(index>=0)openProduct(index);else closeProduct();}
@@ -1300,10 +1360,10 @@ async function loadSupabaseProducts(session,generation,verifiedAccess=false){
     console.error("Catalog loading failed",error);
     pricingReady=false;
     cart=[];
-    products=[];catalogChanged();
+    products=[];releasePrivatePhotos();catalogChanged();
     clearPrivateViews();updateAccountUI();render();renderCart();
     notice.hidden=false;
-    notice.textContent="Catalog could not be loaded. Please refresh or contact GANS.";
+    notice.textContent="Categories could not be loaded. Please refresh or contact GANS.";
   }finally{if(generation===pricingGeneration)pricingLoadPending=false;}
 }
 async function recheckCustomerAccess(session,generation){
@@ -1322,10 +1382,10 @@ async function recheckCustomerAccess(session,generation){
  finally{if(generation===pricingGeneration)accessCheckPending=false;}
 }
 document.addEventListener('visibilitychange',()=>{
- if(document.visibilityState==='visible'&&accountSession&&pricingReady&&products.some(p=>p.restricted))recheckCustomerAccess(accountSession,pricingGeneration);
+ if(document.visibilityState==='visible'&&accountSession&&pricingReady)recheckCustomerAccess(accountSession,pricingGeneration);
 });
 setInterval(()=>{
- if(accountSession&&pricingReady&&products.some(p=>p.restricted))recheckCustomerAccess(accountSession,pricingGeneration);
+ if(accountSession&&pricingReady)recheckCustomerAccess(accountSession,pricingGeneration);
 },30000);
 authClient.auth.onAuthStateChange((event,session)=>{
  // Supabase refreshes tokens and can emit SIGNED_IN when refocusing a tab.
